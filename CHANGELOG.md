@@ -67,7 +67,7 @@ release pull requests from Conventional Commits.
 ### Bug Fixes
 
 * **ci:** use farm-agent and FARM_BOARD after the farm rename ([#720](https://github.com/AmbiqAI/helia-profiler/issues/720)) ([0c3c05b](https://github.com/AmbiqAI/helia-profiler/commit/0c3c05bf534e3d3a7acd1e7af5d7f2f1ec1a0f50))
-* **firmware:** bind external MRAM constants in place ([#718](https://github.com/AmbiqAI/helia-profiler/issues/718)) ([c7d9b5b](https://github.com/AmbiqAI/helia-profiler/commit/c7d9b5b704b259e06f499190ca6ed6ba3b0ab618))
+* **firmware:** bind external MRAM constants in place ([#718](https://github.com/AmbiqAI/helia-profiler/issues/718)) ([c7d9b5b](https://github.com/AmbiqAI/helia-profiler/commit/c7d9b5b704b259e06f499190ca6ed6ba3b0ab618)) Recapture affected heliaAOT measurements made with external arenas (`memory.allocate_arenas: false`) and constants requested in MRAM. Earlier firmware copied those constants into DTCM while reporting `weights_memory: mram`.
 * **sweep:** measure mixed constant placements and support scheduled PSRAM reads ([#719](https://github.com/AmbiqAI/helia-profiler/issues/719)) ([5216469](https://github.com/AmbiqAI/helia-profiler/commit/5216469bf0c291c8d58f60647d6ec281916c3f87))
 
 
