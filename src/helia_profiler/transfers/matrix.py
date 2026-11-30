@@ -7,6 +7,9 @@ from statistics import fmean
 from typing import Any
 
 SIZES = tuple(1024 << i for i in range(7))
+#: DMA-only (bytes, pieces) cells off the grid (#725): 512 B in one piece, and
+#: the largest whole-window size for three, five, six and seven pieces.
+BRACKETS = ((512, 1), (12288, 3), (20480, 5), (24576, 6), (28672, 7))
 REPETITIONS = 64
 DESTINATION_ALIGNMENT = 4096
 FOREGROUND_WORDS = 64
@@ -65,7 +68,7 @@ class Cell:
 
 
 def matrix() -> tuple[Cell, ...]:
-    return tuple(
+    grid = (
         cell
         for size in SIZES
         for cell in (
@@ -74,6 +77,7 @@ def matrix() -> tuple[Cell, ...]:
             Cell(size, 0, "warm"),
         )
     )
+    return (*grid, *(Cell(size, pieces, "none") for size, pieces in BRACKETS))
 
 
 def schedule_cells(plan: dict[str, Any]) -> tuple[Cell, ...]:

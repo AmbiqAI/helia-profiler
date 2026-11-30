@@ -717,9 +717,13 @@ Only that provider is linked alongside the original model. For a model with
 its own generated DMA provider, omit the option.
 
 Match the transfer table to slow and fast operator calibrations by their
-non-null `capture.setup.pairing_digest`. The table records synchronous CPU
-copies twice per size, once after invalidation and once after reading the
-whole source. DMA rows identify the number of pieces in a single ticket.
+non-null `capture.setup.pairing_digest`. `sizes` lists the grid sizes, 1 KiB
+to 64 KiB. For each grid size the table has a DMA row at one to eight pieces
+and records synchronous CPU copies twice, once after invalidation and once
+after reading the whole source. DMA rows identify the number of pieces in a
+single ticket. Five DMA-only rows follow the grid: 512 bytes in one piece,
+and 12, 20, 24 and 28 KiB in three, five, six and seven pieces, the largest
+size each of those piece counts covers in whole 4 KiB windows.
 An infeasible shape has a reason and null timings. The raw per-repetition
 observations stay in each row, and the adjacent `.runs` directory retains
 the firmware output and verified HPX run bundle.
@@ -737,3 +741,44 @@ When several tickets issue at the same schedule point, `coissued_groups`
 times them together. Use that single foreground span for the group. Summing
 the individual ticket losses would count overlapping work more than once.
 Source verification, clock checks and logging occur outside the copy timing.
+
+### Pairing a transfer table with a model's calibration
+
+A transfer table pairs with the slow (PSRAM weights) and fast calibrations of
+the model whose configuration it was captured from. To capture one for another
+model, start from that model's own slow configuration:
+
+1. Copy the slow configuration and change only `output.dir` and `work_dir`.
+   These paths, the probe serial and port, `power`,
+   `profiling.transfer_costs` and `profiling.transfer_provider_plan` are
+   outside the pairing digest. So are heliaAOT knob values and the rules that
+   only place constants. Other changes, such as the board, clocks, arena,
+   stream pool or `memory.allocate_arenas`, produce a different digest. The
+   slow capture must already meet the requirements above, since D-cache and
+   transport are part of the digest. Set `power.enabled: false` if the slow
+   capture measured power, but keep its `target.ensure_board_powered` value,
+   which the digest holds.
+2. Decide whether to pass `--provider-plan`. Look at `schedule` in the slow
+   bundle's converted `<prefix>_plan.json`:
+   - If `units` includes entries with `"engine": "dma"` and
+     `"source_memory": "PSRAM"` and `pool.memory` is `DTCM`, the model's own
+     conversion emitted a DMA provider. Omit the option. `scheduled_units`
+     then times the model's own units.
+   - Otherwise, for example when the model reads its weights in place even
+     with a stream pool, pass a heliaAOT plan for the same model whose schedule
+     streams PSRAM constants through a DTCM pool, such as one of the candidate
+     plans `hpx sweep` compares. hpx compiles it into a separate probe
+     provider and leaves the model's own build unchanged, so the digest is
+     unchanged. A plan that emits no DMA provider is refused.
+3. Run the capture, then compare the three files. Each must record the same
+   heliaAOT release and the same non-null pairing digest:
+
+   ```sh
+   hpx transfers --config transfers.yml -o transfers.json  # plus --provider-plan, per step 2
+   jq -c '.capture.setup | {helia_aot_version, pairing_digest}' \
+     slow.json fast.json transfers.json
+   ```
+
+   A `null` digest or a mismatch means the captures do not pair. Capture the
+   fast calibration from the slow configuration with only
+   `model.weights_location` changed, which the pairing digest leaves out.
