@@ -2,7 +2,7 @@
   "schema": "helia-profiler/runtime@1",
   "name": "helia-aot",
   "version": "1.11.0",
-  "default": true,
+  "default": false,
   "source": {
     "repo": "AmbiqAI/helia-aot",
     "commit": "844cc56069d59d37de3cdaa87832d7f0d6f78e14"

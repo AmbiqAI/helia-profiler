@@ -381,7 +381,7 @@ wheels = [
 
 [[package]]
 name = "helia-aot"
-version = "1.11.0"
+version = "1.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ai-edge-litert" },
@@ -397,9 +397,9 @@ dependencies = [
     { name = "tqdm" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fa/99/db530171b9a65faa7652c73069c4cb4642d7181159a00e8062af96bec13d/helia_aot-1.11.0.tar.gz", hash = "sha256:a1768d31576a08d9b06143e9dcb9445b1bd398270e42001d2e824e8b96ebb26e", size = 812877, upload-time = "2026-11-22T22:17:19.351Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/18/93/1d90683888fc4d8434b0a89a776f1f765b077a088c245f1ffe157937c59e/helia_aot-1.12.0.tar.gz", hash = "sha256:599380b99efedeae35fd8afb50f493e78afde5d3a8411c74186eaad45142e826", size = 822408, upload-time = "2026-11-25T21:35:00.885Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/10/0b/402e5e47ebc40c1c2d7b07cb4b88be3971c8c8166bc9a02b643493906d39/helia_aot-1.11.0-py3-none-any.whl", hash = "sha256:a9e14566b8c266d9a413ebbd901a21d85f11df9b60cb082055d6650aa7a21fb1", size = 1058062, upload-time = "2026-11-22T22:17:17.624Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/f4/654a313b16d21f09da034d5d7ffc298b0c9e4b2692ac8f951f03896e434c/helia_aot-1.12.0-py3-none-any.whl", hash = "sha256:ffe0f5eb093f0b11d0b4edea723dbfa38173101162ee0abb7a6b99a1e35282ab", size = 1069082, upload-time = "2026-11-25T21:34:59.153Z" },
 ]
 
 [[package]]
