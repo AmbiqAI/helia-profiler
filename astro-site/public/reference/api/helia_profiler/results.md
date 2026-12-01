@@ -790,7 +790,7 @@ This in-memory result does not define a saved-record schema.
 
 **API tier:** `stable`
 
-Source: `src/helia_profiler/results/models.py:732`
+Source: `src/helia_profiler/results/models.py:733`
 
 ### helia_profiler.ProfileResult.pmu
 
@@ -800,7 +800,7 @@ Source: `src/helia_profiler/results/models.py:732`
 pmu: PmuResult
 ```
 
-Source: `src/helia_profiler/results/models.py:744`
+Source: `src/helia_profiler/results/models.py:745`
 
 ### helia_profiler.ProfileResult.power
 
@@ -810,7 +810,7 @@ Source: `src/helia_profiler/results/models.py:744`
 power: PowerResult | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:745`
+Source: `src/helia_profiler/results/models.py:746`
 
 ### helia_profiler.ProfileResult.power_observation
 
@@ -820,7 +820,7 @@ Source: `src/helia_profiler/results/models.py:745`
 power_observation: PowerObservation | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:746`
+Source: `src/helia_profiler/results/models.py:747`
 
 ### helia_profiler.ProfileResult.power_terminal
 
@@ -830,7 +830,7 @@ Source: `src/helia_profiler/results/models.py:746`
 power_terminal: PowerTerminalRecord | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:747`
+Source: `src/helia_profiler/results/models.py:748`
 
 ### helia_profiler.ProfileResult.on_device_power
 
@@ -840,7 +840,7 @@ Source: `src/helia_profiler/results/models.py:747`
 on_device_power: OnDevicePowerSummary | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:748`
+Source: `src/helia_profiler/results/models.py:749`
 
 ### helia_profiler.ProfileResult.metadata
 
@@ -850,7 +850,7 @@ Source: `src/helia_profiler/results/models.py:748`
 metadata: RunMetadata = field(default_factory=RunMetadata)
 ```
 
-Source: `src/helia_profiler/results/models.py:749`
+Source: `src/helia_profiler/results/models.py:750`
 
 ### helia_profiler.ProfileResult.report_paths
 
@@ -860,7 +860,7 @@ Source: `src/helia_profiler/results/models.py:749`
 report_paths: list[Path] = field(default_factory=list)
 ```
 
-Source: `src/helia_profiler/results/models.py:750`
+Source: `src/helia_profiler/results/models.py:751`
 
 ### helia_profiler.ProfileResult.evaluation
 
@@ -870,7 +870,7 @@ Source: `src/helia_profiler/results/models.py:750`
 evaluation: RunEvaluation | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:751`
+Source: `src/helia_profiler/results/models.py:752`
 
 ### helia_profiler.ProfileResult.layers
 
@@ -882,7 +882,7 @@ layers: list[LayerResult]
 
 Merged per-layer results across all PMU presets.
 
-Source: `src/helia_profiler/results/models.py:754`
+Source: `src/helia_profiler/results/models.py:755`
 
 ### helia_profiler.ProfileResult.total_cycles
 
@@ -892,7 +892,7 @@ Source: `src/helia_profiler/results/models.py:754`
 total_cycles: float | None
 ```
 
-Source: `src/helia_profiler/results/models.py:759`
+Source: `src/helia_profiler/results/models.py:760`
 
 ### helia_profiler.ProfileResult.layer_count
 
@@ -902,7 +902,7 @@ Source: `src/helia_profiler/results/models.py:759`
 layer_count: int
 ```
 
-Source: `src/helia_profiler/results/models.py:763`
+Source: `src/helia_profiler/results/models.py:764`
 
 ### helia_profiler.ProfileResult.overflow_detected
 
@@ -912,4 +912,4 @@ Source: `src/helia_profiler/results/models.py:763`
 overflow_detected: bool
 ```
 
-Source: `src/helia_profiler/results/models.py:767`
+Source: `src/helia_profiler/results/models.py:768`

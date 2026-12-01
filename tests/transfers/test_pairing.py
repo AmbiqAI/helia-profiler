@@ -24,7 +24,8 @@ def test_probe_only_settings_pair_but_hardware_and_toolchain_are_held(tmp_path):
     for path, value in (
         (("config", "target", "clock", "cpu"), "lp"),
         (("config", "target", "psram", "clock_hz"), 96000000),
-        (("config", "engine", "config", "aot_args", "memory", "stream_pool", "bytes"), 8192),
+        # Another configuration reached the compiler (another stream pool, say).
+        (("engine", "effective_config_pairing_sha256"), "0" * 64),
         (("toolchain", "compiler_version"), "different compiler"),
     ):
         changed = deepcopy(metadata)

@@ -240,6 +240,17 @@ _MATRIX: tuple[_HwCase, ...] = (
         ),
     ),
     _HwCase(
+        "510-aot-transfer-costs-sweep-evidence",
+        "apollo510_evb-arm-none-eabi-gcc-helia-aot",
+        "apollo510_evb",
+        "apollo510",
+        "helia-aot",
+        "hpx_profiler",
+        aot_arenas=True,
+        aot_transfer=True,
+        aot_overrides=(("transfer_costs", True), ("sweep_evidence", True)),
+    ),
+    _HwCase(
         "510-aot-transfer-probe",
         "apollo510_evb-arm-none-eabi-gcc-helia-aot",
         "apollo510_evb",
@@ -863,6 +874,7 @@ def test_matrix_covers_every_engine_family():
         "510-aot-transfer-timing",
         "510-aot-transfer-overlap",
         "510-aot-transfer-trace",
+        "510-aot-transfer-costs-sweep-evidence",
         "510-aot-transfer-stream-evidence",
         "510-aot-profile-busy",
         "510-et-profile",
@@ -1328,6 +1340,7 @@ def test_transfer_legs_need_a_workspace_whose_psram_declares_the_accessors(
         "510-aot-transfer-timing",
         "510-aot-transfer-overlap",
         "510-aot-transfer-trace",
+        "510-aot-transfer-costs-sweep-evidence",
         "510-aot-transfer-stream-evidence",
     ],
 )
@@ -1345,6 +1358,7 @@ def test_transfer_and_fill_legs_render_what_they_name(tmp_path: Path, case_id: s
     assert ("am_hal_cachectrl_dcache_invalidate(&hpx_range" in text) is bool(
         overrides.get("stream_evidence")
     )
+    assert ("cost_observe" in text) is bool(overrides.get("transfer_costs"))
     if case.aot_transfer:
         assert (scratch / "fake_nsx_transfer.h").is_file()
         assert "#define fake_num_dma_units" in (scratch / "fake_model.h").read_text()

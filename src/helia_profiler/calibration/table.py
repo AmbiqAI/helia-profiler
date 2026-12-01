@@ -47,19 +47,30 @@ releases do not merge. Reading a bundle needs heliaAOT installed.
 
 Beside the digest the file records a pairing digest, ``pairing_digest`` with
 its ``pairing_fields``: the same basis less where the constants sit, so
-captures that differ only in where the weights sit share it while their
-setups differ. It leaves out ``config.model.weights_location``, every
-``memory.tensors[]`` rule of the constants that sets nothing but their
-placement (and those attributes of one that sets more), and holds
-``engine.effective_config_pairing_sha256``, the compiler's configuration less
-the same rules, in place of ``engine.effective_config_sha256``. The arena,
-the PSRAM clock, the pool constraints and ``memory.allocate_arenas`` stay
-held. hpx accepts PSRAM weights only with ``memory.allocate_arenas: false``,
-so a pair that includes a PSRAM capture shares the digest only when every
-capture of the pair runs with ``allocate_arenas: false``; a default TCM or
-MRAM capture does not pair with a PSRAM one. A bundle that does not record
-the pairing configuration, and a merge whose sources do not all share one
-pairing digest, write ``null`` for both.
+captures that differ only in where the weights sit share it while their setups
+differ. It leaves out ``config.model.weights_location`` and the heliaAOT
+arguments as recorded (``engine.config.aot_args``, which
+``engine.config_path`` may supply in part and a sweep records merged), and
+holds ``engine.effective_config_pairing_sha256`` in place of
+``engine.effective_config_sha256``: the configuration the compiler received
+less every ``memory.tensors[]`` rule of the constants that sets nothing but
+their placement (and those attributes of one that sets more),
+``optimization.plan`` and each ``memory.constraints[]`` entry's ``max_size``,
+beside whether hpx kept heliaAOT's own arena placement (it does when
+``engine.config_path`` is set or the arguments set ``memory.tensors`` rules).
+In place of the size limits it holds the memory, role and size of every arena
+but the constants', from the bundle's ``memory_plan``; a bundle whose memory
+plan is missing or lists no arena has no pairing digest, and one that records
+the pairing configuration with a memory plan hpx does not write is refused.
+The arena settings, the PSRAM clock, the stream pool, the memories
+``memory.constraints`` lists, ``profiling.sweep_evidence`` and
+``memory.allocate_arenas`` stay held. hpx accepts PSRAM weights only with
+``memory.allocate_arenas: false``, so a pair that includes a PSRAM capture
+shares the digest only when every capture of the pair runs with
+``allocate_arenas: false``; a default TCM or MRAM capture does not pair with a
+PSRAM one. A bundle that does not record the pairing configuration, and a
+merge whose sources do not all share one pairing digest, write ``null`` for
+both.
 
 Everything that would make a sample mean something else is an error, never
 a silent skip: another model, other conditions, another setup, a run whose

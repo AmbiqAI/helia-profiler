@@ -7364,7 +7364,7 @@ the firmware template generator for placement macros / linker hints.
 
 **API tier:** `experimental`
 
-Source: `src/helia_profiler/results/models.py:558`
+Source: `src/helia_profiler/results/models.py:559`
 
 ### helia_profiler.MemoryPlan.engine
 
@@ -7374,7 +7374,7 @@ Source: `src/helia_profiler/results/models.py:558`
 engine: EngineType
 ```
 
-Source: `src/helia_profiler/results/models.py:568`
+Source: `src/helia_profiler/results/models.py:569`
 
 ### helia_profiler.MemoryPlan.regions
 
@@ -7384,7 +7384,7 @@ Source: `src/helia_profiler/results/models.py:568`
 regions: tuple[MemoryRegionUsage, ...] = ()
 ```
 
-Source: `src/helia_profiler/results/models.py:569`
+Source: `src/helia_profiler/results/models.py:570`
 
 ### helia_profiler.MemoryPlan.model_weight_bytes
 
@@ -7394,7 +7394,7 @@ Source: `src/helia_profiler/results/models.py:569`
 model_weight_bytes: int = 0
 ```
 
-Source: `src/helia_profiler/results/models.py:571`
+Source: `src/helia_profiler/results/models.py:572`
 
 ### helia_profiler.MemoryPlan.has_overflow
 
@@ -7404,7 +7404,7 @@ Source: `src/helia_profiler/results/models.py:571`
 has_overflow: bool = False
 ```
 
-Source: `src/helia_profiler/results/models.py:575`
+Source: `src/helia_profiler/results/models.py:576`
 
 ### helia_profiler.MemoryPlan.region
 
@@ -7414,7 +7414,7 @@ Source: `src/helia_profiler/results/models.py:575`
 region(name: str | MemoryRegion) -> MemoryRegionUsage | None
 ```
 
-Source: `src/helia_profiler/results/models.py:581`
+Source: `src/helia_profiler/results/models.py:582`
 
 ---
 
@@ -11527,7 +11527,7 @@ Accumulated run metadata — enriched by stages, consumed by reports.
 
 **API tier:** `stable`
 
-Source: `src/helia_profiler/results/models.py:414`
+Source: `src/helia_profiler/results/models.py:415`
 
 ### helia_profiler.RunMetadata.hpx_version
 
@@ -11537,7 +11537,7 @@ Source: `src/helia_profiler/results/models.py:414`
 hpx_version: str = ''
 ```
 
-Source: `src/helia_profiler/results/models.py:418`
+Source: `src/helia_profiler/results/models.py:419`
 
 ### helia_profiler.RunMetadata.run_id
 
@@ -11547,7 +11547,7 @@ Source: `src/helia_profiler/results/models.py:418`
 run_id: str = ''
 ```
 
-Source: `src/helia_profiler/results/models.py:419`
+Source: `src/helia_profiler/results/models.py:420`
 
 ### helia_profiler.RunMetadata.timestamp
 
@@ -11557,7 +11557,7 @@ Source: `src/helia_profiler/results/models.py:419`
 timestamp: str = ''
 ```
 
-Source: `src/helia_profiler/results/models.py:420`
+Source: `src/helia_profiler/results/models.py:421`
 
 ### helia_profiler.RunMetadata.config_snapshot
 
@@ -11567,7 +11567,7 @@ Source: `src/helia_profiler/results/models.py:420`
 config_snapshot: dict[str, Any] = field(default_factory=dict)
 ```
 
-Source: `src/helia_profiler/results/models.py:421`
+Source: `src/helia_profiler/results/models.py:422`
 
 ### helia_profiler.RunMetadata.platform
 
@@ -11577,7 +11577,7 @@ Source: `src/helia_profiler/results/models.py:421`
 platform: PlatformInfo | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:422`
+Source: `src/helia_profiler/results/models.py:423`
 
 ### helia_profiler.RunMetadata.platform_provenance
 
@@ -11587,7 +11587,7 @@ Source: `src/helia_profiler/results/models.py:422`
 platform_provenance: PlatformSnapshot | None = field(default=None, kw_only=True)
 ```
 
-Source: `src/helia_profiler/results/models.py:423`
+Source: `src/helia_profiler/results/models.py:424`
 
 ### helia_profiler.RunMetadata.linker_verifications
 
@@ -11597,7 +11597,7 @@ Source: `src/helia_profiler/results/models.py:423`
 linker_verifications: tuple[LinkerVerification, ...] = field(default=(), kw_only=True)
 ```
 
-Source: `src/helia_profiler/results/models.py:424`
+Source: `src/helia_profiler/results/models.py:425`
 
 ### helia_profiler.RunMetadata.model
 
@@ -11607,7 +11607,7 @@ Source: `src/helia_profiler/results/models.py:424`
 model: ModelInfo | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:425`
+Source: `src/helia_profiler/results/models.py:426`
 
 ### helia_profiler.RunMetadata.toolchain
 
@@ -11617,7 +11617,7 @@ Source: `src/helia_profiler/results/models.py:425`
 toolchain: ToolchainInfo | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:426`
+Source: `src/helia_profiler/results/models.py:427`
 
 ### helia_profiler.RunMetadata.build_images
 
@@ -11627,7 +11627,7 @@ Source: `src/helia_profiler/results/models.py:426`
 build_images: tuple[BuildImage, ...] = ()
 ```
 
-Source: `src/helia_profiler/results/models.py:429`
+Source: `src/helia_profiler/results/models.py:430`
 
 ### helia_profiler.RunMetadata.engine
 
@@ -11637,7 +11637,7 @@ Source: `src/helia_profiler/results/models.py:429`
 engine: EngineInfo | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:430`
+Source: `src/helia_profiler/results/models.py:431`
 
 ### helia_profiler.RunMetadata.firmware
 
@@ -11647,7 +11647,7 @@ Source: `src/helia_profiler/results/models.py:430`
 firmware: FirmwareMeta | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:431`
+Source: `src/helia_profiler/results/models.py:432`
 
 ### helia_profiler.RunMetadata.memory_plan
 
@@ -11657,7 +11657,7 @@ Source: `src/helia_profiler/results/models.py:431`
 memory_plan: 'MemoryPlan | None' = None
 ```
 
-Source: `src/helia_profiler/results/models.py:432`
+Source: `src/helia_profiler/results/models.py:433`
 
 ### helia_profiler.RunMetadata.timing
 
@@ -11667,7 +11667,7 @@ Source: `src/helia_profiler/results/models.py:432`
 timing: TimingInfo | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:433`
+Source: `src/helia_profiler/results/models.py:434`
 
 ### helia_profiler.RunMetadata.compatibility
 
@@ -11677,7 +11677,7 @@ Source: `src/helia_profiler/results/models.py:433`
 compatibility: CompatibilityResolution | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:434`
+Source: `src/helia_profiler/results/models.py:435`
 
 ### helia_profiler.RunMetadata.dependencies
 
@@ -11687,7 +11687,7 @@ Source: `src/helia_profiler/results/models.py:434`
 dependencies: 'DependencyProvenance | None' = None
 ```
 
-Source: `src/helia_profiler/results/models.py:435`
+Source: `src/helia_profiler/results/models.py:436`
 
 ### helia_profiler.RunMetadata.identity
 
@@ -11697,7 +11697,7 @@ Source: `src/helia_profiler/results/models.py:435`
 identity: 'RunIdentity | None' = None
 ```
 
-Source: `src/helia_profiler/results/models.py:438`
+Source: `src/helia_profiler/results/models.py:439`
 
 ### helia_profiler.RunMetadata.conditions
 
@@ -11707,7 +11707,7 @@ Source: `src/helia_profiler/results/models.py:438`
 conditions: Conditions | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:441`
+Source: `src/helia_profiler/results/models.py:442`
 
 ---
 
@@ -12503,7 +12503,7 @@ This in-memory result does not define a saved-record schema.
 
 **API tier:** `stable`
 
-Source: `src/helia_profiler/results/models.py:732`
+Source: `src/helia_profiler/results/models.py:733`
 
 ### helia_profiler.ProfileResult.pmu
 
@@ -12513,7 +12513,7 @@ Source: `src/helia_profiler/results/models.py:732`
 pmu: PmuResult
 ```
 
-Source: `src/helia_profiler/results/models.py:744`
+Source: `src/helia_profiler/results/models.py:745`
 
 ### helia_profiler.ProfileResult.power
 
@@ -12523,7 +12523,7 @@ Source: `src/helia_profiler/results/models.py:744`
 power: PowerResult | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:745`
+Source: `src/helia_profiler/results/models.py:746`
 
 ### helia_profiler.ProfileResult.power_observation
 
@@ -12533,7 +12533,7 @@ Source: `src/helia_profiler/results/models.py:745`
 power_observation: PowerObservation | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:746`
+Source: `src/helia_profiler/results/models.py:747`
 
 ### helia_profiler.ProfileResult.power_terminal
 
@@ -12543,7 +12543,7 @@ Source: `src/helia_profiler/results/models.py:746`
 power_terminal: PowerTerminalRecord | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:747`
+Source: `src/helia_profiler/results/models.py:748`
 
 ### helia_profiler.ProfileResult.on_device_power
 
@@ -12553,7 +12553,7 @@ Source: `src/helia_profiler/results/models.py:747`
 on_device_power: OnDevicePowerSummary | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:748`
+Source: `src/helia_profiler/results/models.py:749`
 
 ### helia_profiler.ProfileResult.metadata
 
@@ -12563,7 +12563,7 @@ Source: `src/helia_profiler/results/models.py:748`
 metadata: RunMetadata = field(default_factory=RunMetadata)
 ```
 
-Source: `src/helia_profiler/results/models.py:749`
+Source: `src/helia_profiler/results/models.py:750`
 
 ### helia_profiler.ProfileResult.report_paths
 
@@ -12573,7 +12573,7 @@ Source: `src/helia_profiler/results/models.py:749`
 report_paths: list[Path] = field(default_factory=list)
 ```
 
-Source: `src/helia_profiler/results/models.py:750`
+Source: `src/helia_profiler/results/models.py:751`
 
 ### helia_profiler.ProfileResult.evaluation
 
@@ -12583,7 +12583,7 @@ Source: `src/helia_profiler/results/models.py:750`
 evaluation: RunEvaluation | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:751`
+Source: `src/helia_profiler/results/models.py:752`
 
 ### helia_profiler.ProfileResult.layers
 
@@ -12595,7 +12595,7 @@ layers: list[LayerResult]
 
 Merged per-layer results across all PMU presets.
 
-Source: `src/helia_profiler/results/models.py:754`
+Source: `src/helia_profiler/results/models.py:755`
 
 ### helia_profiler.ProfileResult.total_cycles
 
@@ -12605,7 +12605,7 @@ Source: `src/helia_profiler/results/models.py:754`
 total_cycles: float | None
 ```
 
-Source: `src/helia_profiler/results/models.py:759`
+Source: `src/helia_profiler/results/models.py:760`
 
 ### helia_profiler.ProfileResult.layer_count
 
@@ -12615,7 +12615,7 @@ Source: `src/helia_profiler/results/models.py:759`
 layer_count: int
 ```
 
-Source: `src/helia_profiler/results/models.py:763`
+Source: `src/helia_profiler/results/models.py:764`
 
 ### helia_profiler.ProfileResult.overflow_detected
 
@@ -12625,7 +12625,7 @@ Source: `src/helia_profiler/results/models.py:763`
 overflow_detected: bool
 ```
 
-Source: `src/helia_profiler/results/models.py:767`
+Source: `src/helia_profiler/results/models.py:768`
 
 ---
 
