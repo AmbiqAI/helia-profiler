@@ -697,8 +697,132 @@ def test_a_bundle_without_conditions_or_weights_memory_is_refused(tmp_path: Path
         cycles={0: 1.0, 1: 1.0, 2: 1.0},
         conditions={**CONDITIONS, "weights_memory": None},
     )
-    with pytest.raises(CalibrationError, match="records no weights memory"):
+    # A plan that lists no constants names no memory either, so the refusal stands.
+    with pytest.raises(CalibrationError, match="records no weights memory: hpx set no placement"):
         read_bundle(unplaced)
+
+
+def _stored(memory: str, residency: str = "direct") -> dict[str, Any]:
+    return {"id": f"w{memory}{residency}", "memory": memory, "residency": residency}
+
+
+@pytest.mark.parametrize(
+    ("tensors", "expected"),
+    [
+        ([_stored("MRAM", "stream"), _stored("MRAM")], "mram"),
+        ([_stored("PSRAM", "stream")], "psram"),
+        ([_stored("DTCM")], "dtcm"),
+        # A pinned constant is named by its staged destination, as hpx records its own rule.
+        ([{**_stored("MRAM", "pin"), "destination_memory": "DTCM"}], "dtcm"),
+    ],
+)
+def test_a_user_rule_bundle_takes_its_weights_memory_from_the_plan(
+    tmp_path: Path, tensors: list[dict[str, Any]], expected: str
+) -> None:
+    placed = bundle(
+        tmp_path / "placed",
+        cycles={0: 1.0, 1: 1.0, 2: 1.0},
+        conditions={**CONDITIONS, "weights_memory": None},
+        plan_tensors=tensors,
+    )
+    source = read_bundle(placed)
+    assert source.conditions == {**CONDITIONS, "weights_memory": expected}
+    output = tmp_path / "slow.json"
+    calibrate([placed], output=output)
+    assert json.loads(output.read_text())["conditions"]["weights_memory"] == expected
+
+
+def test_a_recorded_weights_memory_is_kept_over_the_plan(tmp_path: Path) -> None:
+    recorded = bundle(
+        tmp_path / "recorded",
+        cycles={0: 1.0, 1: 1.0, 2: 1.0},
+        plan_tensors=[_stored("PSRAM", "stream")],
+    )
+    assert read_bundle(recorded).conditions["weights_memory"] == CONDITIONS["weights_memory"]
+
+
+def test_a_user_rule_bundle_whose_plan_mixes_memories_is_refused(tmp_path: Path) -> None:
+    mixed = bundle(
+        tmp_path / "mixed",
+        cycles={0: 1.0, 1: 1.0, 2: 1.0},
+        conditions={**CONDITIONS, "weights_memory": None},
+        plan_tensors=[_stored("MRAM"), _stored("PSRAM", "stream")],
+    )
+    with pytest.raises(CalibrationError, match=r"records no weights memory .*mram, psram"):
+        read_bundle(mixed)
+    # Pinning some constants out of one source memory and not others is two placements.
+    staged = bundle(
+        tmp_path / "staged",
+        cycles={0: 1.0, 1: 1.0, 2: 1.0},
+        conditions={**CONDITIONS, "weights_memory": None},
+        plan_tensors=[_stored("MRAM"), {**_stored("MRAM", "pin"), "destination_memory": "DTCM"}],
+    )
+    with pytest.raises(CalibrationError, match=r"dtcm, mram"):
+        read_bundle(staged)
+
+
+def test_slow_and_fast_user_rules_are_told_apart_and_share_a_pairing_digest(
+    tmp_path: Path,
+) -> None:
+    def captured(name: str, attributes: dict[str, str], stored: dict[str, Any]):
+        placed = bundle(
+            tmp_path / name,
+            cycles={0: 1.0, 1: 1.0, 2: 1.0},
+            conditions={**CONDITIONS, "weights_memory": None},
+            plan_tensors=[stored],
+        )
+        rule = {"type": "constant", "attributes": attributes}
+        return read_bundle(_with_engine_config(placed, _tensors(rule)))
+
+    slow = captured("slow", {"memory": "MRAM", "residency": "stream"}, _stored("MRAM", "stream"))
+    fast = captured(
+        "fast",
+        {"memory": "MRAM", "constant_destination_memory": "DTCM"},
+        {**_stored("MRAM", "pin"), "destination_memory": "DTCM"},
+    )
+    assert (slow.conditions["weights_memory"], fast.conditions["weights_memory"]) == (
+        "mram",
+        "dtcm",
+    )
+    assert slow.setup.pairing_digest == fast.setup.pairing_digest
+    assert slow.setup.digest != fast.setup.digest
+    direct = captured("direct", {"memory": "MRAM"}, _stored("MRAM"))
+    assert direct.setup.pairing_digest == slow.setup.pairing_digest
+
+
+def test_a_config_file_constant_rule_leaves_the_compiler_pairing_digest(tmp_path: Path) -> None:
+    pytest.importorskip("helia_aot")
+    from helia_profiler.config import load_config
+    from helia_profiler.engines.helia_aot.compile import (
+        effective_aot_args,
+        effective_config_digest,
+        effective_config_pairing_digest,
+    )
+
+    def digests(attributes: dict[str, str]) -> tuple[str, str]:
+        settings = tmp_path / f"{len(list(tmp_path.iterdir()))}.yaml"
+        rule = {"type": "constant", "attributes": attributes}
+        settings.write_text(json.dumps({"memory": {"allocate_arenas": False, "tensors": [rule]}}))
+        config = load_config(
+            None,
+            {
+                "model": {"path": str(Path(__file__).parent / "fixtures/kws_ref_model.tflite")},
+                "target": {"board": "apollo510_evb"},
+                "engine": {"type": "helia-aot", "config_path": str(settings)},
+            },
+        )
+        args = effective_aot_args(config)
+        return (
+            effective_config_digest(args, module_name="m", prefix="p", aot_platform="apollo510")[0],
+            effective_config_pairing_digest(
+                args, module_name="m", prefix="p", aot_platform="apollo510"
+            )[0],
+        )
+
+    slow = digests({"memory": "PSRAM", "residency": "stream"})
+    fast = digests({"memory": "MRAM", "constant_destination_memory": "DTCM"})
+    assert slow[1] == fast[1]
+    assert slow[0] != fast[0]
 
 
 def test_a_non_finite_condition_is_refused_naming_its_path(tmp_path: Path) -> None:

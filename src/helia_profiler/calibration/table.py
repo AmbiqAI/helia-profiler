@@ -529,6 +529,9 @@ def _read_bundle(
 ) -> CalibrationSource:
     source = str(run.path)
     _require_usable_cycles(run, source)
+    if converted_memory is None and _unplaced(run):
+        plan = _plan(run, source) if plan is None else plan
+        converted_memory = _plan_weights_memory(plan, source)
     conditions = _conditions(run, source, converted_memory=converted_memory)
     model_sha256 = _model_sha256(run, source)
     setup = _setup(run, source)
@@ -735,13 +738,84 @@ def _conditions(
             f"Bundle {source} records no weights memory: hpx set no placement rule for the "
             "constants, so heliaOptimus could not match the calibration to a plan.",
             hint=(
-                "Profile with model.weights_location set, or without a user rule for the "
-                "constant tensor kind."
+                "Profile without a user rule for the constant tensor kind, so that "
+                "model.weights_location places the constants."
             ),
         )
     if refusal is not None:
         raise CalibrationError(f"Bundle {source}: {refusal}.")
     return recorded
+
+
+def _unplaced(run: RunArtifacts) -> bool:
+    """Whether the bundle's conditions name no weights memory, as after a user constant rule."""
+    recorded = run.summary.get("conditions")
+    return isinstance(recorded, dict) and recorded.get("weights_memory") is None
+
+
+def _plan_weights_memory(plan: dict[str, Any], source: str) -> str | None:
+    """The one memory the converted plan places its constants in; ``None`` for a weightless plan.
+
+    A user rule for the constant kind replaces hpx's, so the run records no
+    weights memory; the plan the run converted still says where every
+    constant sits. A pinned constant is named by its staged destination, as
+    hpx records its own placement, so a slow capture and a fast one staged
+    from the same source memory stay apart.
+    """
+    if not plan.get("tensors"):
+        return None
+    try:
+        return _converted_weights_memory(plan, staged=True)
+    except ValueError as exc:
+        raise CalibrationError(
+            f"Bundle {source} records no weights memory and its plan names no single one: {exc}.",
+            hint="Calibrate bundles whose plan reads every constant from one memory.",
+        ) from exc
+
+
+def _tensor_memory(tensor: dict[str, Any], field: str) -> str:
+    value = tensor.get(field)
+    if not isinstance(value, str) or value.lower() not in {
+        "dtcm",
+        "itcm",
+        "sram",
+        "mram",
+        "psram",
+        "nor",
+    }:
+        raise ValueError(f"Converted plan has an unknown constant {field}: {value!r}")
+    return value.lower()
+
+
+def _converted_weights_memory(plan: dict[str, Any], *, staged: bool = False) -> str:
+    """Return the common memory of the converted constant storage roots.
+
+    That is each root's source memory, or with *staged* a pinned root's
+    destination.
+    """
+    tensors = plan.get("tensors")
+    if not isinstance(tensors, list) or not tensors:
+        raise ValueError("Converted plan has no constant placement evidence for weights_memory")
+    memories = set()
+    for tensor in tensors:
+        if not isinstance(tensor, dict) or tensor.get("residency") not in (
+            "direct",
+            "stream",
+            "pin",
+        ):
+            raise ValueError("Converted plan has an unknown constant residency")
+        memory = _tensor_memory(tensor, "memory")
+        if tensor["residency"] == "pin":
+            destination = _tensor_memory(tensor, "destination_memory")
+            if staged:
+                memory = destination
+        memories.add(memory)
+    if len(memories) != 1:
+        kind = "" if staged else " source"
+        raise ValueError(
+            f"Converted plan has mixed constant{kind} memories: {', '.join(sorted(memories))}"
+        )
+    return memories.pop()
 
 
 def _conditions_refusal(recorded: Mapping[str, Any]) -> str | None:

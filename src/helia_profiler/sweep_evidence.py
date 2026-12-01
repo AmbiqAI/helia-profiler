@@ -7,10 +7,10 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from .calibration.table import (
     _conditions,
+    _converted_weights_memory,
     _is_subgraph,
     _model_sha256,
     _plan,
@@ -137,43 +137,6 @@ def _timing(raw: str, reference_outputs: tuple[str, ...], cache: object) -> _Tim
         regimes.pop() if cache == "on" else None,
         all(run.output_identical for run in runs),
     )
-
-
-def _tensor_memory(tensor: dict[str, Any], field: str) -> str:
-    value = tensor.get(field)
-    if not isinstance(value, str) or value.lower() not in {
-        "dtcm",
-        "itcm",
-        "sram",
-        "mram",
-        "psram",
-        "nor",
-    }:
-        raise ValueError(f"Converted plan has an unknown constant {field}: {value!r}")
-    return value.lower()
-
-
-def _converted_weights_memory(plan: dict[str, Any]) -> str:
-    """Return the common source memory of the converted constant storage roots."""
-    tensors = plan.get("tensors")
-    if not isinstance(tensors, list) or not tensors:
-        raise ValueError("Converted plan has no constant placement evidence for weights_memory")
-    memories = set()
-    for tensor in tensors:
-        if not isinstance(tensor, dict) or tensor.get("residency") not in (
-            "direct",
-            "stream",
-            "pin",
-        ):
-            raise ValueError("Converted plan has an unknown constant residency")
-        memories.add(_tensor_memory(tensor, "memory"))
-        if tensor["residency"] == "pin":
-            _tensor_memory(tensor, "destination_memory")
-    if len(memories) != 1:
-        raise ValueError(
-            f"Converted plan has mixed constant source memories: {', '.join(sorted(memories))}"
-        )
-    return memories.pop()
 
 
 def admit_measurement(
