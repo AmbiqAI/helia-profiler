@@ -17,7 +17,8 @@ from helia_profiler.transfers.provider import (
     write_probe_plan,
 )
 
-FIXTURE = Path(__file__).parents[1] / "fixtures/mlperf_tiny/ic/ic_resnet_int8.tflite"
+# Not under mlperf_tiny/, which is Git-LFS-tracked and holds pointer files in CI.
+FIXTURE = Path(__file__).parents[1] / "fixtures/kws_float_fp16.tflite"
 
 
 def _tensor(name, size, memory="PSRAM", alignment=16, storage_id=None):
