@@ -5,7 +5,9 @@ them; :func:`_setup` builds it and :func:`_require_same_setup` refuses two
 sources whose setups differ, naming what differs when it can. Beside it,
 the pairing digest covers the same basis less where the constants sit, the
 plan the compiler read and the memories' size limits, and adds where each
-arena landed, so captures that differ only in the weights memory share it.
+arena landed and whether hpx kept heliaAOT's arena placement, so captures
+that differ only in the weights memory share it when hpx kept that placement
+in all of them or in none.
 ``memory.allocate_arenas`` stays held: PSRAM weights need it false, so a
 pair that includes PSRAM pairs only when every capture of it runs with
 ``allocate_arenas: false``.
