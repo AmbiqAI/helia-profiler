@@ -108,8 +108,8 @@ from ..results import (
 )
 from ..results.models import Conditions
 from ..results.serde import nested_get
-from .plan_memory import converted_weights_memory
 from .setup import Setup, _canonical, _require_same_setup, _setup
+from .weights_memory import converted_weights_memory
 
 #: The calibration file shape this release writes, and the only one it reads back.
 CALIBRATION_SCHEMA_VERSION = 2

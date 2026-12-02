@@ -8,7 +8,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from .calibration.plan_memory import converted_weights_memory
 from .calibration.table import (
     _conditions,
     _is_subgraph,
@@ -17,6 +16,7 @@ from .calibration.table import (
     _read_bundle,
     _require_usable_cycles,
 )
+from .calibration.weights_memory import converted_weights_memory
 from .errors import HpxError
 from .evaluation.compare import load_run_artifacts
 from .results import RunStatus

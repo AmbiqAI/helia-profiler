@@ -71,7 +71,7 @@ def register(app: typer.Typer) -> None:
             "schema is merged with the release that wrote it; heliaOptimus reads a "
             "hand-written table directly. The file's schema is "
             "helia_profiler/data/calibration.schema.v2.json. heliaOptimus matches the file "
-            "when the planner passes the same conditions, including application_load=none "
+            "when the planner passes the conditions it records, including application_load=none "
             "and, with PSRAM, external_memory_clock."
         ),
     )(calibrate_command)
