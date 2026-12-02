@@ -624,8 +624,10 @@ def _prepare_case(case: _HwCase, workspace: _Workspace, tmp_path: Path) -> tuple
         # module, so the render's nsx-psram and cache calls meet the SDK's
         # real headers.
         if case.aot_transfer:
+            aot_overrides = dict(case.aot_overrides)
             for name, content in aot_transfer_headers(
-                observer=dict(case.aot_overrides).get("transfer_diagnostics") == "trace"
+                observer=aot_overrides.get("transfer_diagnostics") == "trace"
+                or bool(aot_overrides.get("transfer_costs"))
             ).items():
                 (scratch / name).write_text(content)
         else:
@@ -1360,7 +1362,12 @@ def test_transfer_and_fill_legs_render_what_they_name(tmp_path: Path, case_id: s
     )
     assert ("cost_observe" in text) is bool(overrides.get("transfer_costs"))
     if case.aot_transfer:
-        assert (scratch / "fake_nsx_transfer.h").is_file()
+        transfer_header = (scratch / "fake_nsx_transfer.h").read_text()
+        # The cost and trace templates call the provider's observer.
+        assert ("fake_nsx_transfer_observer_fn" in transfer_header) is (
+            overrides.get("transfer_diagnostics") == "trace"
+            or bool(overrides.get("transfer_costs"))
+        )
         assert "#define fake_num_dma_units" in (scratch / "fake_model.h").read_text()
         assert '__has_include("fake_nsx_transfer.h")' in text
         assert "hpx_arena_buf_3" in text  # the stream pool is bound
