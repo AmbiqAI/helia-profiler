@@ -46,10 +46,10 @@ from .compile import (
     _write_attributes_header,
     effective_aot_args,
     effective_config_digest,
-    effective_config_pairing_digest,
     without_knob_values,
 )
 from .manifest import _extract_arena_regions, _extract_memory_plan, _extract_operator_manifest
+from .pairing import effective_config_pairing_digest, keeps_aot_arena_placement
 from .target import resolve_target
 
 log = logging.getLogger("hpx")
@@ -336,9 +336,7 @@ class HeliaAOTAdapter:
         memory_intent_json = json.dumps(aot_args["memory"], sort_keys=True)
         compiler_config = _compiler_config(config, aot_args)
         allocate_arenas = not _external_arena_mode(aot_args)
-        user_memory_config = config.engine.config_path is not None or bool(
-            _user_tensor_rules(aot_args)
-        )
+        user_memory_config = keeps_aot_arena_placement(config.engine.config_path, aot_args)
 
         compiler_args = effective_aot_args(compiler_config, target=target)
         schedule = without_knob_values(compiler_args)["module"]["schedule"]

@@ -187,7 +187,8 @@ class EngineArtifacts:
 
     @property
     def effective_config_pairing_sha256(self) -> str | None:
-        """:attr:`effective_config_sha256` less every placement rule of the constants."""
+        """:attr:`effective_config_sha256` less the constants' placement rules,
+        ``optimization.plan`` and every ``memory.constraints[].max_size``."""
         return None
 
     @property
@@ -300,8 +301,8 @@ class HeliaAotArtifacts(EngineArtifacts):
     #: ``operators[].optimization.<knob>`` for every registered knob.
     aot_effective_config_sha256: str | None = None
     aot_effective_config_keys: tuple[str, ...] = ()
-    #: The same digest less every placement rule of the constants
-    #: (``compile.effective_config_pairing_digest``).
+    #: The same digest less the constants' placement rules, the plan read and
+    #: the memories' size limits (``pairing.effective_config_pairing_digest``).
     aot_effective_config_pairing_sha256: str | None = None
 
     _PINNED_ENGINE_TYPE: ClassVar[EngineType | None] = EngineType.HELIA_AOT

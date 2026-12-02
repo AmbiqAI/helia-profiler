@@ -27,7 +27,7 @@
     # release, or a Git revision of the private AmbiqAI/helia-aot repository, with
     # --override-input (see the Nix environment guide, getting-started/nix).
     helia-aot = {
-      url = "https://files.pythonhosted.org/packages/fa/99/db530171b9a65faa7652c73069c4cb4642d7181159a00e8062af96bec13d/helia_aot-1.11.0.tar.gz";
+      url = "https://files.pythonhosted.org/packages/18/93/1d90683888fc4d8434b0a89a776f1f765b077a088c245f1ffe157937c59e/helia_aot-1.12.0.tar.gz";
       flake = false;
     };
   };

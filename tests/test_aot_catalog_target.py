@@ -15,9 +15,9 @@ from helia_profiler.engines.helia_aot.compile import (  # noqa: E402
     _run_aot_compiler,
     effective_aot_args,
     effective_config_digest,
-    effective_config_pairing_digest,
     without_knob_values,
 )
+from helia_profiler.engines.helia_aot.pairing import effective_config_pairing_digest  # noqa: E402
 from helia_profiler.engines.helia_aot.target import resolve_target, verify_conversion  # noqa: E402
 from helia_profiler.errors import EngineError  # noqa: E402
 

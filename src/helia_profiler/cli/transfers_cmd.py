@@ -15,7 +15,11 @@ def transfers_command(
             "--provider-plan",
             exists=True,
             dir_okay=False,
-            help="Emit an independent DMA provider from this plan, retaining the calibration model settings.",
+            help=(
+                "Emit an independent DMA provider from this plan, retaining the calibration "
+                "model settings. Without it, the model's own provider is used, or a probe "
+                "schedule hpx writes when the model has none."
+            ),
         ),
     ] = None,
 ) -> None:

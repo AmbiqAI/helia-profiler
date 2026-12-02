@@ -24,7 +24,8 @@ def test_probe_only_settings_pair_but_hardware_and_toolchain_are_held(tmp_path):
     for path, value in (
         (("config", "target", "clock", "cpu"), "lp"),
         (("config", "target", "psram", "clock_hz"), 96000000),
-        (("config", "engine", "config", "aot_args", "memory", "stream_pool", "bytes"), 8192),
+        # Another configuration reached the compiler (another stream pool, say).
+        (("engine", "effective_config_pairing_sha256"), "0" * 64),
         (("toolchain", "compiler_version"), "different compiler"),
     ):
         changed = deepcopy(metadata)
@@ -92,3 +93,57 @@ def test_companion_uses_one_source_and_needs_no_primary_plan(tmp_path):
         )
     view = FirmwareRenderContext.from_pipeline_context(ctx, arena_regions=[region])
     assert view.engine.companion_provider and not view.engine.transfer_geometry
+
+
+def test_a_model_without_its_own_provider_measures_through_the_probe(tmp_path):
+    from helia_profiler.engines.base import ArenaRegion
+    from helia_profiler.errors import FirmwareError
+    from helia_profiler.firmware.context import FirmwareRenderContext
+    from helia_profiler.placement import ArenaRole, Placement
+    from tests.test_model_only import _ctx
+
+    ctx = _ctx(tmp_path, per_layer=True)
+    ctx.config = replace(ctx.config, profiling=replace(ctx.config.profiling, transfer_costs=True))
+    ctx.engine_artifacts = replace(
+        ctx.prepared_artifacts,
+        helia_aot_version="1.11.0",
+        aot_op_manifest=[{"idx": 0, "id": 4, "op_type": "ADD"}],
+        aot_transfer_cmake_target=None,
+        report_files=(),
+    )
+    region = ArenaRegion(0, "weights", 65536, 4, ArenaRole.CONSTANT, "PSRAM", Placement.PSRAM)
+    view = FirmwareRenderContext.from_pipeline_context(ctx, arena_regions=[region])
+    assert view.engine.companion_provider and not view.engine.transfer_geometry
+    # A diagnostic still needs the model's own provider.
+    ctx.config = replace(
+        ctx.config, profiling=replace(ctx.config.profiling, transfer_diagnostics="timing")
+    )
+    with pytest.raises(FirmwareError, match="emitted DMA provider"):
+        FirmwareRenderContext.from_pipeline_context(ctx, arena_regions=[region])
+
+
+def test_retains_the_probe_provider_and_its_schedule(tmp_path):
+    from unittest.mock import Mock
+
+    from helia_profiler.engines.base import HeliaAotArtifacts
+    from helia_profiler.pipeline import PipelineContext
+    from helia_profiler.transfers.capture import _RetainProvider
+
+    probe = tmp_path / "probe_provider"
+    (probe / "src").mkdir(parents=True)
+    (probe / "src/costprobe_nsx_transfer.c").write_text("probe provider")
+    (probe / "costprobe_plan.json").write_text('{"probe": true}')
+    ctx = Mock(spec=PipelineContext)
+    ctx.prepared_artifacts = Mock(
+        spec=HeliaAotArtifacts, aot_transfer_cmake_target=None, aot_prefix="m"
+    )
+    ctx.resolved_firmware_dir = tmp_path
+    ctx.config = Mock()
+    ctx.config.profiling.transfer_provider_plan = None
+    ctx.config.profiling.transfer_costs = True
+    evidence = _RetainProvider(tmp_path / "retained")
+    evidence.run(ctx)
+    assert evidence.schedule == "probe"
+    assert evidence.source.read_text() == "probe provider"
+    assert evidence.plan.read_text() == '{"probe": true}'
+    assert evidence.scheduled_units() == ()

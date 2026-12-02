@@ -3,14 +3,14 @@
     "helia-aot": {
       "flake": false,
       "locked": {
-        "lastModified": 1795385664,
-        "narHash": "sha256-1gzlD0PEv7vfl8E1akZdcAHXratbHbc9v/hlA+tcH8s=",
+        "lastModified": 1795641905,
+        "narHash": "sha256-9e/7sigPn4omaPEqMWMSiKIVjtavZbDjRTM6w/I5aY0=",
         "type": "tarball",
-        "url": "https://files.pythonhosted.org/packages/fa/99/db530171b9a65faa7652c73069c4cb4642d7181159a00e8062af96bec13d/helia_aot-1.11.0.tar.gz"
+        "url": "https://files.pythonhosted.org/packages/18/93/1d90683888fc4d8434b0a89a776f1f765b077a088c245f1ffe157937c59e/helia_aot-1.12.0.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://files.pythonhosted.org/packages/fa/99/db530171b9a65faa7652c73069c4cb4642d7181159a00e8062af96bec13d/helia_aot-1.11.0.tar.gz"
+        "url": "https://files.pythonhosted.org/packages/18/93/1d90683888fc4d8434b0a89a776f1f765b077a088c245f1ffe157937c59e/helia_aot-1.12.0.tar.gz"
       }
     },
     "nixpkgs": {

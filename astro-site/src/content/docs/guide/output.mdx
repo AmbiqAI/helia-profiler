@@ -23,7 +23,7 @@ A `results/` directory from [First profile](../../getting-started/first-profile/
 | `nsx.lock` | neuralSPOT-X lock file | the exact module lock the firmware was built from | always |
 | `aot_operator_manifest.json` | engine extension | the operators the AOT compiler emitted with tensor placement | `helia-aot` runs |
 | `aot_memory_layers.csv` | engine extension | the same placement data flattened for a spreadsheet | `helia-aot` runs |
-| `<prefix>_plan.json`, `<prefix>_report.json` | heliaAOT's plan and report schemas | the compiler's own record of every operator's knob values, and its report; `hpx calibrate` (which needs the `aot` extra installed) reads the plan and writes calibration schema 2 (`helia_profiler/data/calibration.schema.v2.json`): `operator_cycles` (every operator the plan lists, with knobs or without, one entry of `knobs`, `cycles` and `facts` per knob vector), `conditions.weights_memory` (from the bundle, or, when a user rule for the constant kind left it `null`, the one memory the plan's `tensors[]` place the constants in: a pinned constant's `destination_memory`, as hpx records its own staging rule, else its `memory`; a plan that places its constants in several memories is refused) and `capture.setup.pairing_digest` (the setup less where the constants sit, from `effective_config_pairing_sha256`; `null` for a bundle without it; `memory.allocate_arenas` stays held, so a pair that includes PSRAM weights needs `memory.allocate_arenas: false` on every capture of the pair); see [`hpx calibrate`](../../reference/cli/calibrate/) | `helia-aot` runs, when the installed heliaAOT writes them |
+| `<prefix>_plan.json`, `<prefix>_report.json` | heliaAOT's plan and report schemas | the compiler's own record of every operator's knob values, and its report; `hpx calibrate` (which needs the `aot` extra installed) reads the plan and writes calibration schema 2 (`helia_profiler/data/calibration.schema.v2.json`): `operator_cycles` (every operator the plan lists, with knobs or without, one entry of `knobs`, `cycles` and `facts` per knob vector), `conditions.weights_memory` (from the bundle, or, when a user rule for the constant kind left it `null`, the one memory the plan's `tensors[]` place the constants in: a pinned constant's `destination_memory`, as hpx records its own staging rule, else its `memory`; a plan that places its constants in several memories is refused) and `capture.setup.pairing_digest` (the setup less where the constants sit, the plan the compiler read and each memory's `max_size`, holding where each arena landed instead, from `effective_config_pairing_sha256`; `null` for a bundle without it or without an arena in its `memory_plan`; `memory.allocate_arenas` stays held, so a pair that includes PSRAM weights needs `memory.allocate_arenas: false` on every capture of the pair); see [`hpx calibrate`](../../reference/cli/calibrate/) | `helia-aot` runs, when the installed heliaAOT writes them |
 | `model_explorer/me_overlay_<COUNTER>.json` | Model Explorer overlay format | one overlay per counter | per-layer-capable profiles unless `output.model_explorer: false` |
 | `detailed/memory.json`, `detailed/profile_<group>.csv`, `detailed/profile_<preset>.csv`, `detailed/power_summary.csv` | projections and diagnostics | counters merged per compute-unit group and per PMU preset, memory breakdown, per-window power | `output.detailed: true` |
 | `result.json` in a run directory's `evidence-<N>/` | `hpx.run-result` v3 (`runs/record.py`) | one run-API capture, saved and verifiable; see [A saved run result](#7-a-saved-run-result) | `hpx run`, `RunResult.save` |
@@ -410,7 +410,7 @@ The provenance of the run, from `report/contracts.py`:
 | `platform` | `board`, `soc`, `core`, `link_family` (`gnu` for GCC and ATfE, `armlink` for armclang), the resolved clock tier |
 | `model` | `name`, `size` in bytes, `sha256` |
 | `toolchain` | `compiler`, `compiler_version`, `cmake_version` as found on the host |
-| `engine` | type and the measured runtime version where one resolves (heliaRT, heliaAOT); for heliaAOT also `effective_config_sha256`, the digest of the configuration the compiler received (the merged arguments with hpx's forced fields and placement rulesets, validated and dumped in full by heliaAOT's `ConvertArgs`, less `optimization.<knob>` and `operators[].optimization.<knob>` for every knob heliaAOT registers, the paths of the run, `verbose` and `keep_work_dir`) and `effective_config_keys`, the top-level keys it covers, and `effective_config_pairing_sha256`, the same digest of the arguments less every `memory.tensors[]` rule of the `constant` kind that sets only `memory`, `constant_destination_memory` or `residency` (and those three attributes of a constant rule that sets more), so runs that differ only in `model.weights_location` record the same value |
+| `engine` | type and the measured runtime version where one resolves (heliaRT, heliaAOT); for heliaAOT also `effective_config_sha256`, the digest of the configuration the compiler received (the merged arguments with hpx's forced fields and placement rulesets, validated and dumped in full by heliaAOT's `ConvertArgs`, less `optimization.<knob>` and `operators[].optimization.<knob>` for every knob heliaAOT registers, the paths of the run, `verbose` and `keep_work_dir`) and `effective_config_keys`, the top-level keys it covers, and `effective_config_pairing_sha256`, the same digest of the arguments less every `memory.tensors[]` rule of the `constant` kind that sets only `memory`, `constant_destination_memory` or `residency` (and those three attributes of a constant rule that sets more), `optimization.plan` and each `memory.constraints[]` entry's `max_size`, so runs that differ only in `model.weights_location`, the plan they read or a memory's size limit record the same value |
 | `build_images[]` | one entry per built target (`profile`, and `power` on a power run): `target_name`, `binary_name`, `sha256` of the linked ELF, `flash_sha256` of the flat `.bin` image the probe writes (no host paths; `null` when the build left none), `size_bytes`, `architecture_flags` counted from the configured build tree's `compile_commands.json`, `translation_units` |
 | `firmware` | `arena_size`, `allocated_arena`, `model_size` as the firmware reported them |
 | `conditions` | the same block `summary.json` carries: the board conditions the measurements refer to |
@@ -709,17 +709,39 @@ to the same timed runs. When enabled, separately measured clean-window energy is
 
 ## Measuring PSRAM copy costs
 
-Run `hpx transfers --config slow.yml --provider-plan scheduled.json -o transfers.json`
-with the slow calibration's board serial, clock, PSRAM weights, D-cache enabled,
-RTT transport and power capture disabled. The optional plan lets heliaAOT
-generate a DMA provider when the slow calibration reads its weights in place.
-Only that provider is linked alongside the original model. For a model with
-its own generated DMA provider, omit the option.
+Run `hpx transfers --config slow.yml -o transfers.json` with the slow
+calibration's board serial, clock, PSRAM weights, D-cache enabled, RTT
+transport and power capture disabled. The copies go through a heliaAOT DMA
+provider, chosen in this order:
+
+- `--provider-plan scheduled.json`: a provider heliaAOT generates from that
+  plan, which must schedule DMA units for the same model.
+- The model's own provider, when its conversion emitted one.
+- Otherwise a probe schedule hpx writes from the model's own conversion. Each
+  unit holds the PSRAM constants one operator is the first to read, in whole
+  4 KiB windows of a 32 KiB DTCM pool, issued at the start of the run. hpx
+  chooses the units that fill the most of the eight windows, so that eight
+  pieces are in flight when the operators' constants allow it. Otherwise the
+  provider holds fewer pieces, and the matrix cells it cannot hold are
+  recorded with the reason "provider capacity". A model none of whose
+  operators' constants fit the pool, or a configuration whose memory limits
+  leave no room for the pool, is refused; pass `--provider-plan` for it. So
+  is a heliaAOT release that does not apply a plan's `schedule.pool` and
+  `tensors.requested`.
+
+A provider from a plan or a probe schedule is built separately and linked
+alongside the original model, which is compiled unchanged.
+`capture.method.provider_schedule` records which one was used: `plan`,
+`model` or `probe`.
 
 Match the transfer table to slow and fast operator calibrations by their
-non-null `capture.setup.pairing_digest`. The table records synchronous CPU
-copies twice per size, once after invalidation and once after reading the
-whole source. DMA rows identify the number of pieces in a single ticket.
+non-null `capture.setup.pairing_digest`. `sizes` lists the grid sizes, 1 KiB
+to 64 KiB. For each grid size the table has a DMA row at one to eight pieces
+and records synchronous CPU copies twice, once after invalidation and once
+after reading the whole source. DMA rows identify the number of pieces in a
+single ticket. Five DMA-only rows follow the grid: 512 bytes in one piece,
+and 12, 20, 24 and 28 KiB in three, five, six and seven pieces, the largest
+size each of those piece counts covers in whole 4 KiB windows.
 An infeasible shape has a reason and null timings. The raw per-repetition
 observations stay in each row, and the adjacent `.runs` directory retains
 the firmware output and verified HPX run bundle.
@@ -732,8 +754,68 @@ difference between identical work with and without DMA. The raw samples also
 record a separate foreground loop reading DTCM. A real operator with different
 memory traffic can experience a different slowdown.
 
-`scheduled_units` repeats the provider plan’s actual offsets and lengths.
+`scheduled_units` repeats the provider plan’s actual offsets and lengths. It is
+empty for a probe schedule, which the model never runs.
 When several tickets issue at the same schedule point, `coissued_groups`
 times them together. Use that single foreground span for the group. Summing
 the individual ticket losses would count overlapping work more than once.
 Source verification, clock checks and logging occur outside the copy timing.
+
+### Pairing a transfer table with a model's calibration
+
+A transfer table pairs with the slow (PSRAM weights) and fast calibrations of
+the model whose configuration it was captured from. To capture one for another
+model, start from that model's own slow configuration:
+
+1. Copy the slow configuration, change `output.dir` and `work_dir`, and set
+   `profiling.sweep_evidence: true` if the calibrations come from `hpx sweep`
+   bundles. These paths, the probe serial and port, `power`,
+   `profiling.transfer_costs` and `profiling.transfer_provider_plan` are
+   outside the pairing digest. The heliaAOT arguments count as the compiler
+   received them, whether `engine.config_path` or `engine.config.aot_args`
+   supplies them. The digest also holds whether hpx kept heliaAOT's own arena
+   placement, which it does when a file supplies the arguments or they set
+   `memory.tensors` rules. `hpx sweep` records a file's arguments inline, so
+   if they set no `memory.tensors` rule, give the transfer capture the same
+   arguments inline. So a capture placed by `model.weights_location` alone
+   does not pair with one placed by a constant rule. Knob values, what a rule
+   that only places constants says, `optimization.plan` and each
+   `memory.constraints[]` entry's `max_size` are outside the digest too. In place of the size limits the digest holds the
+   memory, role and size of each of the module's arenas other than the
+   constants', from the bundle's `memory_plan`. Other changes, such as the
+   board, clocks, arena, stream pool, the memories `memory.constraints` lists,
+   `memory.allocate_arenas` or `profiling.sweep_evidence`, produce a different
+   digest. `hpx sweep` turns `profiling.sweep_evidence` on, since it changes
+   how each operator's counters are read, so a capture that pairs with sweep
+   calibrations sets it too. The slow capture must already meet the requirements above, since D-cache and
+   transport are part of the digest. Set `power.enabled: false` if the slow
+   capture measured power, but keep its `target.ensure_board_powered` value,
+   which the digest holds.
+2. No plan is needed. Pass `--provider-plan` only to time a particular
+   schedule's units in `scheduled_units`, such as one of the candidate plans
+   `hpx sweep` compares. Neither a plan nor a probe schedule changes the
+   model's own build, so the digest is the same either way. A plan that emits
+   no DMA provider is refused.
+3. Run the capture, then compare the three files. Each must record the same
+   heliaAOT release and the same non-null pairing digest:
+
+   ```sh
+   hpx transfers --config transfers.yml -o transfers.json
+   jq -c '.capture.setup | {helia_aot_version, pairing_digest}' \
+     slow.json fast.json transfers.json
+   ```
+
+   A `null` digest or a mismatch means the captures do not pair. Capture the
+   fast calibration the way the slow one was captured, with `hpx sweep` or
+   `hpx profile`, from the slow configuration with only where the constants
+   sit changed: `model.weights_location`, or the constant rule's `memory`,
+   `residency` and `constant_destination_memory`. Keep `memory.stream_pool`.
+   The fast capture may lift the `max_size` of the memory its constants move
+   into, so they fit, and may read its own plan, such as another `hpx sweep`
+   bundle's. It still pairs as long as heliaAOT placed every arena as in the
+   slow capture. A plan that declares its own `schedule.pool` replaces
+   `memory.stream_pool`, so its pool arena must match as well. A bundle whose
+   `memory_plan` is missing or lists no arena has a `null` pairing digest, and
+   `hpx calibrate` refuses a bundle that records the pairing configuration
+   with a `memory_plan` hpx did not write. A file written by an earlier hpx release
+   holds a digest under the earlier rule, so capture again to pair with it.

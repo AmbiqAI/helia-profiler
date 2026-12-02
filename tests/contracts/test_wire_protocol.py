@@ -1564,3 +1564,21 @@ def test_the_stimer_rate_and_settle_band_come_from_the_wire_constants():
     assert re.search(rf"#define HPX_STIMER_SETTLE_MIN_TICKS\s+{low}U", rendered)
     assert re.search(rf"#define HPX_STIMER_SETTLE_MAX_TICKS\s+{high}U", rendered)
     assert (FIXTURE_TIMER_HZ, FIXTURE_SETTLE_TICKS) == (STIMER_HZ, STIMER_SETTLE_TICKS)
+
+
+def test_transfer_cost_table_rows_follow_the_host_matrix():
+    """Firmware rows and the host reader index the same cells in the same order."""
+    from helia_profiler.transfers.matrix import matrix
+
+    text = _render(
+        "apollo510",
+        "rtt",
+        "helia-aot",
+        overrides={"transfer_costs": True, "arena_regions": [_PSRAM_BLOB_REGION]},
+    )
+    table = text.split("static const CostCell cost_cells[] = {\n", 1)[1].split("};", 1)[0]
+    rows = [line.strip() for line in table.splitlines() if line.strip()]
+    cells = matrix()
+    assert len(rows) == len(cells)
+    for row, cell in zip(rows, cells, strict=True):
+        assert row.startswith(f"{{ {cell.size}, {cell.pieces}, {int(cell.regime == 'cold')}, ")

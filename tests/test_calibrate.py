@@ -526,6 +526,14 @@ def _with_engine_config(path: Path, aot_args: dict[str, Any]) -> Path:
     return path
 
 
+def _with_profiling(path: Path, **profiling: Any) -> Path:
+    metadata = json.loads((path / "run_metadata.json").read_text(encoding="utf-8"))
+    metadata["config"]["profiling"].update(profiling)
+    (path / "run_metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+    _republish(path)
+    return path
+
+
 def test_the_digest_is_of_the_nested_settings_not_a_flattened_view(tmp_path: Path) -> None:
     dotted = _with_engine_config(
         bundle(tmp_path / "dotted", cycles={0: 1.0, 1: 1.0, 2: 1.0}),
@@ -1948,10 +1956,29 @@ def test_a_synthetic_pair_shares_the_pairing_digest_but_not_the_setup(
     assert slow_file.pairing_digest == fast_file.pairing_digest == slow_setup.pairing_digest
 
 
+def _compiled(path: Path, aot_args: dict[str, Any], **changes: Any) -> Path:
+    """A bundle recording the digests of the configuration its compiler received."""
+    from helia_profiler.engines.helia_aot.compile import effective_config_digest
+    from helia_profiler.engines.helia_aot.pairing import effective_config_pairing_digest
+
+    effective, _ = effective_config_digest(
+        aot_args, module_name="hpx_model", prefix="hpx", aot_platform="apollo510_evb"
+    )
+    pairing, _ = effective_config_pairing_digest(
+        aot_args, module_name="hpx_model", prefix="hpx", aot_platform="apollo510_evb"
+    )
+    path = bundle(
+        path,
+        cycles={0: 1.0, 1: 1.0, 2: 1.0},
+        effective_config=effective,
+        effective_config_pairing=pairing,
+        **changes,
+    )
+    return _with_engine_config(path, aot_args)
+
+
 def _paired(path: Path, aot_args: dict[str, Any], **changes: Any) -> Setup:
-    return read_bundle(
-        _with_engine_config(bundle(path, cycles={0: 1.0, 1: 1.0, 2: 1.0}, **changes), aot_args)
-    ).setup
+    return read_bundle(_compiled(path, aot_args, **changes)).setup
 
 
 def _tensors(*rules: dict[str, Any], **memory: Any) -> dict[str, Any]:
@@ -1959,7 +1986,7 @@ def _tensors(*rules: dict[str, Any], **memory: Any) -> dict[str, Any]:
 
 
 def test_the_pairing_digest_strips_only_the_constants_placement(tmp_path: Path) -> None:
-    plain = _paired(tmp_path / "plain", _tensors())
+    plain = _paired(tmp_path / "plain", _tensors({"type": "constant", "attributes": {}}))
     constant = _paired(
         tmp_path / "constant",
         _tensors(
@@ -1972,6 +1999,9 @@ def test_the_pairing_digest_strips_only_the_constants_placement(tmp_path: Path) 
     )
     assert constant.pairing_digest == plain.pairing_digest
     assert constant.digest != plain.digest
+    # Any tensor rule makes hpx keep heliaAOT's arena placement instead of its own.
+    ruleless = _paired(tmp_path / "ruleless", _tensors())
+    assert ruleless.pairing_digest != plain.pairing_digest
     # A scratch rule and the pool constraints are held: they change what the arena is.
     dtcm = _paired(
         tmp_path / "dtcm", _tensors({"type": "scratch", "attributes": {"memory": "dtcm"}})
@@ -1980,18 +2010,133 @@ def test_the_pairing_digest_strips_only_the_constants_placement(tmp_path: Path) 
         tmp_path / "sram", _tensors({"type": "scratch", "attributes": {"memory": "sram"}})
     )
     assert dtcm.pairing_digest != sram.pairing_digest
-    small = _paired(tmp_path / "small", _tensors(constraints=[{"name": "dtcm", "max_size": 65536}]))
-    large = _paired(
-        tmp_path / "large", _tensors(constraints=[{"name": "dtcm", "max_size": 131072}])
-    )
-    assert small.pairing_digest != large.pairing_digest
     # The arena's location stays held as well.
     moved = _paired(tmp_path / "moved", _tensors(), arena_location="sram")
-    assert moved.pairing_digest != plain.pairing_digest
+    assert moved.pairing_digest != ruleless.pairing_digest
+
+
+def _arena_plan(*arenas: tuple[str, str, int]) -> dict[str, Any]:
+    regions: dict[str, list[dict[str, Any]]] = {}
+    for memory, name, size in arenas:
+        regions.setdefault(memory, []).append({"name": name, "size": size, "kind": "arena"})
+    regions.setdefault("PSRAM", []).append(
+        {"name": "psram_constant_arena_9", "size": 4096, "kind": "weights"}
+    )
+    return {
+        "engine": "helia-aot",
+        "regions": [{"region": m, "consumers": c} for m, c in regions.items()],
+    }
+
+
+#: A constraint that lets heliaAOT place tensors only in DTCM, at its full size.
+DTCM_ONLY = [{"name": "dtcm"}]
+
+
+def test_the_pairing_digest_holds_where_the_arenas_land_not_the_size_limits(
+    tmp_path: Path,
+) -> None:
+    def limited(name: str, constraints: list[dict[str, Any]], **arenas: Any) -> Setup:
+        return _paired(tmp_path / name, _tensors(constraints=constraints), **arenas)
+
+    small = limited("small", [{"name": "dtcm", "max_size": 65536}])
+    large = limited("large", [{"name": "dtcm", "max_size": 131072}])
+    unlimited = limited("unlimited", DTCM_ONLY)
+    assert small.pairing_digest == large.pairing_digest == unlimited.pairing_digest
+    assert len({small.digest, large.digest, unlimited.digest}) == 3
+    # What else a constraint sets stays held.
+    aligned = limited("aligned", [{"name": "dtcm", "max_size": 65536, "arena_alignment": 64}])
+    assert aligned.pairing_digest != small.pairing_digest
+    # An arena heliaAOT moved, or sized differently, breaks the pair.
+    here = ("DTCM", "dtcm_scratch_arena_0", 19344)
+    renumbered = limited(
+        "renumbered", DTCM_ONLY, memory_plan=_arena_plan(("DTCM", "dtcm_scratch_arena_3", 19344))
+    )
+    assert limited("here", DTCM_ONLY, memory_plan=_arena_plan(here)).pairing_digest == (
+        renumbered.pairing_digest
+    )
+    for name, arena in (
+        ("moved", ("SRAM", "sram_scratch_arena_0", 19344)),
+        ("resized", ("DTCM", "dtcm_scratch_arena_0", 20000)),
+        ("persistent", ("DTCM", "dtcm_persistent_arena_0", 19344)),
+    ):
+        assert limited(name, DTCM_ONLY, memory_plan=_arena_plan(arena)).pairing_digest != (
+            renumbered.pairing_digest
+        ), name
+    # The constants' own arena is placement, not held.
+    weights = _arena_plan(here)
+    weights["regions"][-1]["region"] = "DTCM"
+    assert (
+        limited("weights", DTCM_ONLY, memory_plan=weights).pairing_digest
+        == renumbered.pairing_digest
+    )
+    # Without a memory plan, or one that lists no arena, nothing says where the
+    # arenas are, so nothing pairs.
+    unknown = limited("unknown", DTCM_ONLY, memory_plan=None)
+    assert unknown.pairing_digest is None and unknown.digest == unlimited.digest
+    for name, plan in (("empty", {"regions": []}), ("weights-only", _arena_plan())):
+        assert limited(name, DTCM_ONLY, memory_plan=plan).pairing_digest is None, name
+    # Every constraint loses its limit, and the arenas compare as a multiset.
+    two = [{"name": "dtcm", "max_size": 65536}, {"name": "sram", "max_size": 65536}]
+    both = [{"name": "dtcm"}, {"name": "sram"}]
+    assert limited("two", two).pairing_digest == limited("both", both).pairing_digest
+    scratch, pool = ("DTCM", "dtcm_scratch_arena_0", 512), ("DTCM", "dtcm_pool_arena_2", 4096)
+    forward = limited("forward", DTCM_ONLY, memory_plan=_arena_plan(scratch, pool))
+    backward = limited("backward", DTCM_ONLY, memory_plan=_arena_plan(pool, scratch))
+    doubled = limited("doubled", DTCM_ONLY, memory_plan=_arena_plan(scratch, scratch, pool))
+    assert forward.pairing_digest == backward.pairing_digest != doubled.pairing_digest
+
+
+def test_the_pairing_digest_leaves_out_the_plan_but_holds_sweep_evidence(tmp_path: Path) -> None:
+    def planned(name: str, plan: str | None, **profiling: Any) -> Setup:
+        aot_args = {**_tensors(), **({"optimization": {"plan": plan}} if plan else {})}
+        return read_bundle(_with_profiling(_compiled(tmp_path / name, aot_args), **profiling)).setup
+
+    plain = planned("plain", None)
+    a = planned("a", "/w/sweep/plans/aaaa.json")
+    b = planned("b", "/w/sweep/plans/bbbb.json")
+    assert a.pairing_digest == b.pairing_digest == plain.pairing_digest
+    assert len({plain.digest, a.digest, b.digest}) == 3
+    # Sweep evidence changes how each operator's counters are read.
+    swept = planned("swept", "/w/sweep/plans/aaaa.json", sweep_evidence=True)
+    assert swept.pairing_digest != a.pairing_digest
+    assert planned("unplanned", None, sweep_evidence=True).pairing_digest == swept.pairing_digest
+    # Other optimization settings, and the stream pool, stay held.
+    goal = _paired(tmp_path / "goal", {**_tensors(), "optimization": {"goal": "size"}})
+    assert goal.pairing_digest != plain.pairing_digest
+    pooled = _paired(tmp_path / "pooled", _tensors(stream_pool={"memory": "dtcm", "bytes": 4096}))
+    assert pooled.pairing_digest != plain.pairing_digest
+
+
+def _dtcm(*consumers: dict[str, Any]) -> dict[str, Any]:
+    return {"regions": [{"region": "DTCM", "consumers": list(consumers)}]}
+
+
+@pytest.mark.parametrize(
+    "memory_plan",
+    [
+        [],
+        {"regions": 5},
+        {"regions": [{"region": "DTCM", "consumers": 5}]},
+        {"regions": [{"consumers": []}]},
+        _dtcm({"name": "x", "size": 1}),
+        _dtcm({"kind": "Arena", "name": "a", "size": 1}),
+        _dtcm({"kind": ["arena"], "name": "a", "size": 1}),
+        _dtcm({"kind": "arena", "size": 1}),
+        _dtcm({"kind": "arena", "name": "", "size": 1}),
+        _dtcm({"kind": "arena", "name": "a", "size": 1.5}),
+        _dtcm({"kind": "arena", "name": "a", "size": True}),
+        _dtcm({"kind": "arena", "name": "a", "size": 0}),
+        _dtcm({"kind": "arena", "name": "a", "size": float("nan")}),
+    ],
+)
+def test_a_memory_plan_hpx_does_not_write_is_refused(tmp_path: Path, memory_plan: Any) -> None:
+    path = bundle(tmp_path / "odd", cycles={0: 1.0, 1: 1.0, 2: 1.0}, memory_plan=memory_plan)
+    with pytest.raises(CalibrationError, match="records a memory_plan hpx does not write"):
+        read_bundle(path)
 
 
 def test_without_constant_placement_keeps_whatever_else_a_rule_sets() -> None:
-    from helia_profiler.engines.helia_aot.compile import without_constant_placement
+    from helia_profiler.engines.helia_aot.pairing import without_constant_placement
 
     args = _tensors(
         {"type": "constant", "id": "0:w", "attributes": {"memory": "mram", "optimization": "x"}},
@@ -2015,8 +2160,8 @@ def test_without_constant_placement_keeps_whatever_else_a_rule_sets() -> None:
 
 
 def test_a_constant_rule_heliaaot_refuses_is_refused_by_both_digests() -> None:
-    from helia_profiler.engines.helia_aot.compile import (
-        effective_config_digest,
+    from helia_profiler.engines.helia_aot.compile import effective_config_digest
+    from helia_profiler.engines.helia_aot.pairing import (
         effective_config_pairing_digest,
         without_constant_placement,
     )
@@ -2070,10 +2215,8 @@ def _preflight_recorded(tmp_path: Path, bundle_path: Path) -> None:
 
 
 def _pairing(config) -> str:
-    from helia_profiler.engines.helia_aot.compile import (
-        effective_aot_args,
-        effective_config_pairing_digest,
-    )
+    from helia_profiler.engines.helia_aot.compile import effective_aot_args
+    from helia_profiler.engines.helia_aot.pairing import effective_config_pairing_digest
 
     return effective_config_pairing_digest(
         effective_aot_args(config),
@@ -2111,7 +2254,73 @@ def test_the_compiler_configuration_pairs_across_the_weights_memory(tmp_path: Pa
         "tcm",
         {"memory": {**PAIR_AOT_MEMORY, "constraints": [{"name": "dtcm", "max_size": 65536}]}},
     )
+    full = _capture(
+        tmp_path, "full", "tcm", {"memory": {**PAIR_AOT_MEMORY, "constraints": DTCM_ONLY}}
+    )
+    assert _pairing(constrained) == _pairing(full)
+    assert _digest(constrained)[0] != _digest(full)[0]
+    # Which memories heliaAOT may use stays held.
     assert _pairing(constrained) != _pairing(tcm)
+
+
+def test_sweep_calibrations_and_a_transfer_capture_share_one_pairing_digest(
+    tmp_path: Path,
+) -> None:
+    """#734: a slow and a fast capture from two sweep bundles, and ``hpx transfers``."""
+    pool = {"memory": "dtcm", "bytes": 16384}
+
+    def args(constant: dict[str, Any], plan: str | None, max_size: int | None) -> dict[str, Any]:
+        memory: dict[str, Any] = {
+            **PAIR_AOT_MEMORY,
+            "tensors": [{"type": "constant", "attributes": constant}],
+            "stream_pool": pool,
+        }
+        dtcm = {"name": "DTCM"} if max_size is None else {"name": "DTCM", "max_size": max_size}
+        memory["constraints"] = [dtcm, {"name": "PSRAM"}]
+        return {"memory": memory, **({"optimization": {"plan": plan}} if plan else {})}
+
+    slow = args({"memory": "PSRAM", "residency": "stream"}, "/w/a/plans/aaaa.json", 262144)
+    fast = args({"memory": "DTCM"}, "/w/b/plans/bbbb.json", None)
+    transfers = args({"memory": "PSRAM", "residency": "stream"}, None, 262144)
+
+    def captured(
+        name: str, aot_args: dict[str, Any], *, from_file: bool = False, **profiling: Any
+    ) -> Setup:
+        path = _compiled(tmp_path / name, aot_args)
+        # A sweep records the merged arguments inline; a capture configured with
+        # engine.config_path records the path and whatever it set inline.
+        if from_file:
+            _with_engine_config(path, {})
+            metadata = json.loads((path / "run_metadata.json").read_text(encoding="utf-8"))
+            metadata["config"]["engine"]["config_path"] = str(tmp_path / "aot.yaml")
+            (path / "run_metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+            _republish(path)
+        return read_bundle(_with_profiling(path, **profiling)).setup
+
+    setups = (
+        captured("s", slow, sweep_evidence=True),
+        captured("f", fast, sweep_evidence=True),
+        captured("t", transfers, transfer_costs=True, sweep_evidence=True),
+    )
+    assert setups[0].pairing_digest is not None
+    assert len({setup.pairing_digest for setup in setups}) == 1
+    assert len({setup.digest for setup in setups}) == 3
+    filed = captured("p", transfers, from_file=True, transfer_costs=True, sweep_evidence=True)
+    assert filed.pairing_digest == setups[0].pairing_digest
+    # Without tensor rules a file still makes hpx keep heliaAOT's arena
+    # placement, which a sweep of it, recorded inline, does not.
+    ruleless = {"memory": {**PAIR_AOT_MEMORY, "stream_pool": pool}}
+    inline = captured("ri", ruleless, sweep_evidence=True)
+    assert captured("rf", ruleless, from_file=True, sweep_evidence=True).pairing_digest != (
+        inline.pairing_digest
+    )
+    # The transfer capture must read its counters as a sweep does.
+    unswept = captured("u", transfers, transfer_costs=True)
+    assert unswept.pairing_digest != setups[0].pairing_digest
+    # Dropping the pool is a different build.
+    no_pool = args({"memory": "DTCM"}, None, None)
+    del no_pool["memory"]["stream_pool"]
+    assert captured("n", no_pool, sweep_evidence=True).pairing_digest != setups[0].pairing_digest
 
 
 def test_a_default_tcm_capture_does_not_pair_with_an_accepted_psram_one(tmp_path: Path) -> None:
@@ -2159,8 +2368,8 @@ def test_every_helia_aot_bundle_records_the_pairing_configuration(
         _DEFAULT_MODULE_NAME,
         _DEFAULT_PREFIX,
         effective_aot_args,
-        effective_config_pairing_digest,
     )
+    from helia_profiler.engines.helia_aot.pairing import effective_config_pairing_digest
     from helia_profiler.pipeline import PipelineContext
     from helia_profiler.report.metadata import _metadata_to_dict
     from helia_profiler.stages import prepare_engine
