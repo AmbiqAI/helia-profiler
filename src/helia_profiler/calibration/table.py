@@ -48,7 +48,8 @@ releases do not merge. Reading a bundle needs heliaAOT installed.
 Beside the digest the file records a pairing digest, ``pairing_digest`` with
 its ``pairing_fields``: the same basis less where the constants sit, so
 captures that differ only in where the weights sit share it while their setups
-differ. It leaves out ``config.model.weights_location`` and the heliaAOT
+differ, provided hpx kept heliaAOT's arena placement in all of them or in none.
+It leaves out ``config.model.weights_location`` and the heliaAOT
 arguments as recorded (``engine.config.aot_args``, which
 ``engine.config_path`` may supply in part and a sweep records merged), and
 holds ``engine.effective_config_pairing_sha256`` in place of
