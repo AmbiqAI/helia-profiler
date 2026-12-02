@@ -804,8 +804,8 @@ def test_a_config_file_constant_rule_leaves_the_compiler_pairing_digest(tmp_path
     from helia_profiler.engines.helia_aot.compile import (
         effective_aot_args,
         effective_config_digest,
-        effective_config_pairing_digest,
     )
+    from helia_profiler.engines.helia_aot.pairing import effective_config_pairing_digest
 
     def digests(attributes: dict[str, str]) -> tuple[str, str]:
         settings = tmp_path / f"{len(list(tmp_path.iterdir()))}.yaml"
