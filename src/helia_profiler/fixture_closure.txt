@@ -69,6 +69,7 @@ data/runtimes/executorch/0.1.0.json
 data/runtimes/helia-aot/0.33.0.json
 data/runtimes/helia-aot/1.10.0.json
 data/runtimes/helia-aot/1.11.0.json
+data/runtimes/helia-aot/1.12.0.json
 data/runtimes/helia-aot/1.7.0.json
 data/runtimes/helia-rt/1.21.3.json
 data/runtimes/helia-rt/2.1.0.json

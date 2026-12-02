@@ -1,6 +1,6 @@
 import pytest
 
-from helia_profiler.transfers.matrix import REPETITIONS, Cell, matrix
+from helia_profiler.transfers.matrix import BRACKETS, REPETITIONS, SIZES, Cell, matrix
 from helia_profiler.transfers.record import read_rows
 
 START = "HPX_XFER_START=96000000,96000000,8,8,2,8,4194304,536870912"
@@ -8,7 +8,7 @@ START = "HPX_XFER_START=96000000,96000000,8,8,2,8,4194304,536870912"
 
 def test_matrix_covers_all_piece_counts_and_both_cpu_regimes():
     cells = matrix()
-    assert len(cells) == 70
+    assert len(cells) == 75
     for cell in cells:
         if cell.pieces and cell.size > 4096 * cell.pieces:
             assert not cell.lengths
@@ -21,6 +21,26 @@ def test_matrix_covers_all_piece_counts_and_both_cpu_regimes():
                 assert length % 4 == 0
                 assert start // 4096 == (start + length - 1) // 4096
                 start += length
+
+
+def test_bracket_cells_follow_the_unchanged_grid_and_split_whole():
+    cells = matrix()
+    assert [(c.size, c.pieces, c.regime) for c in cells[70:]] == [
+        (size, pieces, "none") for size, pieces in BRACKETS
+    ]
+    assert cells[:70] == tuple(
+        Cell(size, pieces, regime)
+        for size in SIZES
+        for pieces, regime in (*((p, "none") for p in range(1, 9)), (0, "cold"), (0, "warm"))
+    )
+    assert [c.lengths for c in cells[70:]] == [
+        (512,),
+        (4096,) * 3,
+        (4096,) * 5,
+        (4096,) * 6,
+        (4096,) * 7,
+    ]
+    assert max(c.size for c in cells) <= max(SIZES)
 
 
 def test_signed_whole_ticket_loss_and_failed_cells():

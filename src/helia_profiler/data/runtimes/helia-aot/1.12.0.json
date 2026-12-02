@@ -1,0 +1,19 @@
+{
+  "schema": "helia-profiler/runtime@1",
+  "name": "helia-aot",
+  "version": "1.12.0",
+  "default": true,
+  "source": {
+    "repo": "AmbiqAI/helia-aot",
+    "commit": "52fa428a8531062176b7f282a0a61dd7199ae27a"
+  },
+  "precisions": {
+    "fp32": "supported",
+    "fp16": "supported",
+    "a8w8": "supported",
+    "a16w8": "supported"
+  },
+  "qualified": [],
+  "transfer_observer": true,
+  "catalog_platform_schema": 1
+}
