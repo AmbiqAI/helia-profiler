@@ -2313,8 +2313,9 @@ def test_resolved_aot_arena_regions_follow_user_memory_config_flag(
     assert region.placement is expected
 
 
+@pytest.mark.parametrize("companion", [False, True])
 @pytest.mark.parametrize("transfer", [None, "nsx::hpx_model_nsx_transfer"])
-def test_aot_transfer_target_links_after_the_module_in_both_binaries(tmp_path, transfer):
+def test_aot_transfer_target_links_after_the_module_in_both_binaries(tmp_path, transfer, companion):
     from helia_profiler.firmware.project import ProjectRenderContext, render_project_files
     from helia_profiler.platform import get_board
 
@@ -2333,6 +2334,7 @@ def test_aot_transfer_target_links_after_the_module_in_both_binaries(tmp_path, t
         sync=SimpleNamespace(power_sync_enabled=False),
         power_binary_needs_gpio=False,
         power_monitor=SimpleNamespace(power_monitor=None),
+        engine=SimpleNamespace(companion_provider=companion),
     )
     config = load_config(None, {"model": {"path": "m.tflite"}, "engine": {"type": "helia-aot"}})
     render_project_files(
@@ -2353,8 +2355,10 @@ def test_aot_transfer_target_links_after_the_module_in_both_binaries(tmp_path, t
     )
     cmake = (tmp_path / "CMakeLists.txt").read_text()
     assert cmake.count("    nsx::hpx_model\n") == 2
+    # A separate probe provider, from a plan or a probe schedule, is compiled into the app.
+    assert ("probe_provider/src/costprobe_nsx_transfer.c" in cmake) is companion
     if transfer is None:
-        assert "_transfer" not in cmake
+        assert "nsx::hpx_model_nsx_transfer" not in cmake
     else:
         linked = re.findall(r"    nsx::hpx_model\n\s*    (\S+)\n", cmake)
         assert linked == [transfer, transfer]

@@ -20,8 +20,8 @@ from ..pipeline import PipelineContext, PipelineRunner
 from ..platform.catalog import _builtin_catalog
 from ..profiler import build_stages, capture_stages
 from ..results import ResultValidity
-from .matrix import REPETITIONS, SIZES, matrix, schedule_cells
-from .provider import converted_plan
+from .matrix import REPETITIONS, SIZES, Cell, matrix, schedule_cells
+from .provider import ProviderSchedule, converted_plan, provider_schedule
 from .record import read_rows
 
 
@@ -33,15 +33,23 @@ class _RetainProvider:
     def __init__(self, directory: Path) -> None:
         self.plan = directory / "plan.json"
         self.source = directory / "provider.c"
+        self.schedule: ProviderSchedule | None = None
 
     def should_skip(self, ctx: PipelineContext) -> bool:
         return False
 
+    def scheduled_units(self) -> tuple[Cell, ...]:
+        """The retained plan's units to time; none for a probe schedule the model never runs."""
+        if self.schedule == "probe":
+            return ()
+        return schedule_cells(json.loads(self.plan.read_bytes()))
+
     def run(self, ctx: PipelineContext) -> None:
         app = ctx.resolved_firmware_dir
-        companion = ctx.config.profiling.transfer_provider_plan is not None
         artifacts = ctx.prepared_artifacts
         assert isinstance(artifacts, HeliaAotArtifacts)
+        self.schedule = provider_schedule(ctx.config, artifacts)
+        companion = self.schedule in {"plan", "probe"}
         base = app / "probe_provider" if companion else app / "modules" / artifacts.aot_module_name
         prefix = "costprobe" if companion else artifacts.aot_prefix
         self.plan.parent.mkdir(parents=True)
@@ -82,7 +90,7 @@ def measure_transfers(
     )
     evidence = _RetainProvider(bundle.with_suffix(".provider"))
     ctx = PipelineRunner([*build_stages(), evidence, *capture_stages()]).run(cfg)
-    geometry = schedule_cells(json.loads(evidence.plan.read_bytes()))
+    geometry = evidence.scheduled_units()
     if ctx.run_evaluation is None or ctx.run_evaluation.validity != ResultValidity.VALID:
         raise ValueError(f"Transfer probe capture did not pass evaluation: {bundle}")
     run = load_run_artifacts(bundle)
@@ -128,6 +136,7 @@ def measure_transfers(
                 "timer": "DWT_CYCCNT",
                 "provider_source_sha256": sha256_file(evidence.source),
                 "provider": "heliaAOT nsx-psram",
+                "provider_schedule": evidence.schedule,
                 "dcache_capacity_kib": _builtin_catalog()
                 .resolve(cfg.target.board)
                 .core_options.dcache_kb,

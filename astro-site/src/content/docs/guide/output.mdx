@@ -709,12 +709,30 @@ to the same timed runs. When enabled, separately measured clean-window energy is
 
 ## Measuring PSRAM copy costs
 
-Run `hpx transfers --config slow.yml --provider-plan scheduled.json -o transfers.json`
-with the slow calibration's board serial, clock, PSRAM weights, D-cache enabled,
-RTT transport and power capture disabled. The optional plan lets heliaAOT
-generate a DMA provider when the slow calibration reads its weights in place.
-Only that provider is linked alongside the original model. For a model with
-its own generated DMA provider, omit the option.
+Run `hpx transfers --config slow.yml -o transfers.json` with the slow
+calibration's board serial, clock, PSRAM weights, D-cache enabled, RTT
+transport and power capture disabled. The copies go through a heliaAOT DMA
+provider, chosen in this order:
+
+- `--provider-plan scheduled.json`: a provider heliaAOT generates from that
+  plan, which must schedule DMA units for the same model.
+- The model's own provider, when its conversion emitted one.
+- Otherwise a probe schedule hpx writes from the model's own conversion. Each
+  unit holds the PSRAM constants one operator is the first to read, in whole
+  4 KiB windows of a 32 KiB DTCM pool, issued at the start of the run. hpx
+  chooses the units that fill the most of the eight windows, so that eight
+  pieces are in flight when the operators' constants allow it. Otherwise the
+  provider holds fewer pieces, and the matrix cells it cannot hold are
+  recorded with the reason "provider capacity". A model none of whose
+  operators' constants fit the pool, or a configuration whose memory limits
+  leave no room for the pool, is refused; pass `--provider-plan` for it. So
+  is a heliaAOT release that does not apply a plan's `schedule.pool` and
+  `tensors.requested`.
+
+A provider from a plan or a probe schedule is built separately and linked
+alongside the original model, which is compiled unchanged.
+`capture.method.provider_schedule` records which one was used: `plan`,
+`model` or `probe`.
 
 Match the transfer table to slow and fast operator calibrations by their
 non-null `capture.setup.pairing_digest`. `sizes` lists the grid sizes, 1 KiB
@@ -736,7 +754,8 @@ difference between identical work with and without DMA. The raw samples also
 record a separate foreground loop reading DTCM. A real operator with different
 memory traffic can experience a different slowdown.
 
-`scheduled_units` repeats the provider plan’s actual offsets and lengths.
+`scheduled_units` repeats the provider plan’s actual offsets and lengths. It is
+empty for a probe schedule, which the model never runs.
 When several tickets issue at the same schedule point, `coissued_groups`
 times them together. Use that single foreground span for the group. Summing
 the individual ticket losses would count overlapping work more than once.
@@ -758,23 +777,16 @@ model, start from that model's own slow configuration:
    transport are part of the digest. Set `power.enabled: false` if the slow
    capture measured power, but keep its `target.ensure_board_powered` value,
    which the digest holds.
-2. Decide whether to pass `--provider-plan`. Look at `schedule` in the slow
-   bundle's converted `<prefix>_plan.json`:
-   - If `units` includes entries with `"engine": "dma"` and
-     `"source_memory": "PSRAM"` and `pool.memory` is `DTCM`, the model's own
-     conversion emitted a DMA provider. Omit the option. `scheduled_units`
-     then times the model's own units.
-   - Otherwise, for example when the model reads its weights in place even
-     with a stream pool, pass a heliaAOT plan for the same model whose schedule
-     streams PSRAM constants through a DTCM pool, such as one of the candidate
-     plans `hpx sweep` compares. hpx compiles it into a separate probe
-     provider and leaves the model's own build unchanged, so the digest is
-     unchanged. A plan that emits no DMA provider is refused.
+2. No plan is needed. Pass `--provider-plan` only to time a particular
+   schedule's units in `scheduled_units`, such as one of the candidate plans
+   `hpx sweep` compares. Neither a plan nor a probe schedule changes the
+   model's own build, so the digest is the same either way. A plan that emits
+   no DMA provider is refused.
 3. Run the capture, then compare the three files. Each must record the same
    heliaAOT release and the same non-null pairing digest:
 
    ```sh
-   hpx transfers --config transfers.yml -o transfers.json  # plus --provider-plan, per step 2
+   hpx transfers --config transfers.yml -o transfers.json
    jq -c '.capture.setup | {helia_aot_version, pairing_digest}' \
      slow.json fast.json transfers.json
    ```

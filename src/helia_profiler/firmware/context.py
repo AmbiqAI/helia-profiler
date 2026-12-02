@@ -20,6 +20,7 @@ from ..platform.counters import (
 )
 from ..target.lifecycle import resolve_power_lockstep
 from ..transfers.matrix import Cell, schedule_cells
+from ..transfers.provider import converted_plan, provider_schedule
 from ..transport.usb_identity import USB_MARKER_PRODUCT, usb_marker_serial
 from .op_resolver import build_resolver_plan
 
@@ -293,11 +294,7 @@ class FirmwareRenderContext:
                 or not config.profiling.per_layer
                 or (
                     artifacts.aot_transfer_cmake_target is None
-                    and not (
-                        config.profiling.transfer_costs
-                        and config.profiling.transfer_provider_plan
-                        and config.profiling.transfer_diagnostics == "off"
-                    )
+                    and config.profiling.transfer_diagnostics != "off"
                 )
                 or artifacts.resolved_backend == "ethos_u"
                 or soc.capabilities.clock.clean_window_timer != "stimer"
@@ -320,9 +317,7 @@ class FirmwareRenderContext:
                     "Transfer calibration requires one PSRAM constant source arena; found "
                     + str(len(sources))
                 )
-            if config.profiling.transfer_provider_plan is None:
-                from ..transfers.provider import converted_plan
-
+            if provider_schedule(config, artifacts) == "model":
                 plan = converted_plan(artifacts.report_files, artifacts.aot_prefix)
                 geometry = schedule_cells(json.loads(plan.read_bytes()))
         if config.profiling.transfer_diagnostics == "trace" or config.profiling.transfer_costs:
@@ -537,7 +532,7 @@ class FirmwareRenderContext:
                 sweep_evidence=config.profiling.sweep_evidence,
                 transfer_costs=config.profiling.transfer_costs,
                 transfer_geometry=geometry,
-                companion_provider=config.profiling.transfer_provider_plan is not None,
+                companion_provider=provider_schedule(config, artifacts) in {"plan", "probe"},
                 transfer_diagnostics=config.profiling.transfer_diagnostics,
                 transfer_diagnostic_iterations=config.profiling.transfer_diagnostic_iterations,
                 transfer_trace_max_pieces=config.profiling.transfer_trace_max_pieces,
