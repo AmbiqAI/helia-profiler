@@ -8,9 +8,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from .calibration.plan_memory import converted_weights_memory
 from .calibration.table import (
     _conditions,
-    _converted_weights_memory,
     _is_subgraph,
     _model_sha256,
     _plan,
@@ -164,7 +164,7 @@ def admit_measurement(
         if plan.get("tensors", []) != [] or (
             isinstance(recorded, dict) and recorded.get("weights_memory") is None
         ):
-            memory = _converted_weights_memory(plan)
+            memory = converted_weights_memory(plan)
         if manifest.bundle_type == "profile-model-only":
             _require_usable_cycles(run, name)
             conditions = dict(_conditions(run, name, converted_memory=memory))
