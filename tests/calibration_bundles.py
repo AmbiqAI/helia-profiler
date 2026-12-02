@@ -91,6 +91,29 @@ def _knob(ops: list[dict[str, Any]], operator: str, knob: str, value: str) -> li
     return out
 
 
+#: A memory plan as hpx records it: one scratch arena in DTCM beside the constants.
+MEMORY_PLAN: dict[str, Any] = {
+    "engine": "helia-aot",
+    "model_weight_bytes": 29088,
+    "regions": [
+        {
+            "region": "DTCM",
+            "capacity": 524288,
+            "used": 19344,
+            "consumers": [
+                {"name": "dtcm_scratch_arena_0", "size": 19344, "kind": "arena"},
+            ],
+        },
+        {
+            "region": "MRAM",
+            "capacity": 4128768,
+            "used": 29088,
+            "consumers": [{"name": "mram_constant_arena_1", "size": 29088, "kind": "weights"}],
+        },
+    ],
+}
+
+
 def bundle(
     path: Path,
     *,
@@ -123,6 +146,7 @@ def bundle(
     effective_config_pairing: str | None = "9" * 64,
     weights_location: str | None = "tcm",
     layer_cycles_text: str | None = None,
+    memory_plan: dict[str, Any] | None = MEMORY_PLAN,
 ) -> Path:
     """Write a result bundle as ``hpx profile --engine helia-aot`` would."""
     path.mkdir(parents=True)
@@ -142,6 +166,8 @@ def bundle(
         summary["conditions"] = conditions
     if power is not None:
         summary["power"] = power
+    if memory_plan is not None:
+        summary["memory_plan"] = memory_plan
     (path / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
     metadata: dict[str, Any] = {
         "schema": "hpx.run-metadata",

@@ -411,6 +411,28 @@ def _build_cases() -> list[_CompileCase]:
             )
         )
 
+    # The cost matrix alone, and in a sweep-evidence image, whose counter
+    # reads a transfer capture shares with sweep calibrations.
+    for sweep in (False, True):
+        cases.append(
+            _CompileCase(
+                case_id="apollo510|rtt|helia-aot|transfer|costs"
+                + ("|sweep-evidence" if sweep else ""),
+                text=_render(
+                    "apollo510",
+                    "rtt",
+                    "helia-aot",
+                    overrides={
+                        "arena_regions": transfer_regions,
+                        "transfer_costs": True,
+                        "sweep_evidence": sweep,
+                    },
+                ),
+                vars=_common_kwargs("apollo510", "rtt"),
+                headers=aot_transfer_headers(observer=True),
+            )
+        )
+
     for mode in ("timing", "overlap", "trace"):
         cases.append(
             _CompileCase(

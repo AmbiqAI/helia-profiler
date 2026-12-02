@@ -3,8 +3,11 @@
 A capture's setup is one digest of its held settings as the bundle records
 them; :func:`_setup` builds it and :func:`_require_same_setup` refuses two
 sources whose setups differ, naming what differs when it can. Beside it,
-the pairing digest covers the same basis less where the constants sit, so
-captures that differ only in the weights memory share it.
+the pairing digest covers the same basis less where the constants sit, the
+plan the compiler read and the memories' size limits, and adds where each
+arena landed and whether hpx kept heliaAOT's arena placement, so captures
+that differ only in the weights memory share it when hpx kept that placement
+in all of them or in none.
 ``memory.allocate_arenas`` stays held: PSRAM weights need it false, so a
 pair that includes PSRAM pairs only when every capture of it runs with
 ``allocate_arenas: false``.
@@ -15,15 +18,18 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from ..deps.compatibility import CMSIS_NN_PROVIDER_MODULES
-from ..engines.helia_aot.compile import non_finite_field, without_constant_placement
+from ..engines.helia_aot.compile import non_finite_field
+from ..engines.helia_aot.pairing import keeps_aot_arena_placement
 from ..errors import CalibrationError, EngineError, EngineMissingError
 from ..evaluation.compare import RunArtifacts
 from ..results.dimensions import derive_architecture_flags
+from ..results.models import ConsumerKind
 from ..results.serde import nested_get
 
 if TYPE_CHECKING:
@@ -56,9 +62,13 @@ SETUP_EXCLUDED: frozenset[str] = frozenset(
         "engine.effective_config_pairing_sha256",
     }
 )
-#: What the pairing digest leaves out of the setup besides the constants'
-#: rules: hpx derives the constants' placement rule from it.
-PAIRING_EXCLUDED: frozenset[str] = frozenset({"config.model.weights_location"})
+#: What the pairing digest leaves out of the setup: hpx derives the constants'
+#: placement rule from ``weights_location``, and the heliaAOT arguments as
+#: given count only as the compiler received them, through its pairing digest
+#: (``engine.config_path`` may supply them in part, which a sweep records merged).
+PAIRING_EXCLUDED: frozenset[str] = frozenset(
+    {"config.model.weights_location", "config.engine.config.aot_args"}
+)
 #: Where the heliaAOT arguments sit in the frozen config; the knob values
 #: under them are removed by heliaAOT's own registry.
 _AOT_ARGS = ("config", "engine", "config", "aot_args")
@@ -66,6 +76,9 @@ _EFFECTIVE_CONFIG = "effective_config_sha256"
 _PAIRING_CONFIG = "effective_config_pairing_sha256"
 _HELIA_AOT = "helia-aot"
 _SETUP_DEPTH = 64
+#: The region number at the end of an arena consumer's name.
+_ARENA_NUMBER = re.compile(r"_\d+$")
+_CONSUMER_KINDS = frozenset(kind.value for kind in ConsumerKind)
 
 
 @dataclass(frozen=True)
@@ -267,29 +280,84 @@ def _setup(run: RunArtifacts, source: str) -> Setup:
             "record cannot hold.",
             hint="Profile with a finite value there, or leave the setting at its default.",
         )
-    return Setup.of(basis, helia_aot_version, _pairing_basis(basis, run))
+    return Setup.of(basis, helia_aot_version, _pairing_basis(basis, run, source))
 
 
-def _pairing_basis(basis: Mapping[str, Any], run: RunArtifacts) -> dict[str, Any] | None:
+def _pairing_basis(
+    basis: Mapping[str, Any], run: RunArtifacts, source: str
+) -> dict[str, Any] | None:
     """The setup basis less where the constants sit; ``None`` when the bundle
-    records no ``engine.effective_config_pairing_sha256``.
+    records no ``engine.effective_config_pairing_sha256`` or no arena.
 
-    ``config.model.weights_location`` goes, the constants' placement goes
-    from the heliaAOT arguments, already less their knob values, and the
-    compiler's configuration is held by its pairing digest.
+    :data:`PAIRING_EXCLUDED` goes, and the compiler's configuration is held
+    by its pairing digest (``engines.helia_aot.pairing``), beside whether hpx
+    kept heliaAOT's own arena placement, which the arguments as given decide.
+    Without the size limits heliaAOT could place an arena elsewhere, so where
+    each arena landed is held instead.
     """
     recorded = nested_get(run.metadata, "engine", _PAIRING_CONFIG)
     if not isinstance(recorded, str) or not isinstance(basis.get("engine"), dict):
         return None
+    arenas = _arenas(run.summary.get("memory_plan"), source)
+    if not arenas:
+        return None
     pairing = copy.deepcopy(dict(basis))
     for excluded in PAIRING_EXCLUDED:
         _remove(pairing, tuple(excluded.split(".")))
-    aot_args = _lookup(pairing, _AOT_ARGS)
-    if isinstance(aot_args, dict):
-        _lookup(pairing, _AOT_ARGS[:-1])[_AOT_ARGS[-1]] = without_constant_placement(aot_args)
     pairing["engine"].pop(_EFFECTIVE_CONFIG, None)
     pairing["engine"][_PAIRING_CONFIG] = recorded
+    # A sweep records a file's arguments inline, so it decides as inline ones.
+    pairing["engine"]["user_memory_config"] = keeps_aot_arena_placement(
+        nested_get(run.metadata, "config", "engine", "config_path"),
+        nested_get(run.metadata, "config", "engine", "config", "aot_args"),
+    )
+    pairing["arenas"] = arenas
     return pairing
+
+
+def _arenas(memory_plan: Any, source: str) -> list[dict[str, Any]] | None:
+    """Each arena of the module but the constants' as its memory, role and
+    size, in a fixed order; ``None`` when the bundle records no memory plan.
+
+    A plan that lists no arena, as hpx writes when it could not read the
+    module's, says nothing about where they are, and the caller pairs nothing.
+
+    The role is the consumer's name less the region number heliaAOT gives
+    it, which can change when the constants' region moves.
+
+    Raises:
+        CalibrationError: when the memory plan is not one hpx writes.
+    """
+    if memory_plan is None:
+        return None
+    regions = memory_plan.get("regions") if isinstance(memory_plan, dict) else None
+    if not isinstance(regions, list):
+        raise _malformed_memory_plan(source)
+    arenas: list[dict[str, Any]] = []
+    for region in regions:
+        memory = region.get("region") if isinstance(region, dict) else None
+        consumers = region.get("consumers") if isinstance(region, dict) else None
+        if not isinstance(memory, str) or not isinstance(consumers, list):
+            raise _malformed_memory_plan(source)
+        for consumer in consumers:
+            kind = consumer.get("kind") if isinstance(consumer, dict) else None
+            if not isinstance(kind, str) or kind not in _CONSUMER_KINDS:
+                raise _malformed_memory_plan(source)
+            if kind != ConsumerKind.ARENA.value:
+                continue
+            name, size = consumer.get("name"), consumer.get("size")
+            if not (isinstance(name, str) and name) or type(size) is not int or size <= 0:
+                raise _malformed_memory_plan(source)
+            arenas.append({"memory": memory, "role": _ARENA_NUMBER.sub("", name), "size": size})
+    return sorted(arenas, key=_canonical)
+
+
+def _malformed_memory_plan(source: str) -> CalibrationError:
+    return CalibrationError(
+        f"Bundle {source} records a memory_plan hpx does not write, so where its arenas "
+        "are is unknown.",
+        hint="Profile again so the bundle records its arenas.",
+    )
 
 
 def _lookup(data: Any, path: tuple[str, ...]) -> Any:
