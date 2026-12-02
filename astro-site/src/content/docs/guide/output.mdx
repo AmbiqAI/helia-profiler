@@ -767,9 +767,9 @@ A transfer table pairs with the slow (PSRAM weights) and fast calibrations of
 the model whose configuration it was captured from. To capture one for another
 model, start from that model's own slow configuration:
 
-1. Copy the slow configuration and change only `output.dir` and `work_dir`,
-   and set `profiling.sweep_evidence: true` if the calibrations come from
-   `hpx sweep` bundles. These paths, the probe serial and port, `power`,
+1. Copy the slow configuration, change `output.dir` and `work_dir`, and set
+   `profiling.sweep_evidence: true` if the calibrations come from `hpx sweep`
+   bundles. These paths, the probe serial and port, `power`,
    `profiling.transfer_costs` and `profiling.transfer_provider_plan` are
    outside the pairing digest. The heliaAOT arguments count as the compiler
    received them, whether `engine.config_path` or `engine.config.aot_args`
@@ -777,9 +777,10 @@ model, start from that model's own slow configuration:
    placement, which it does when a file supplies the arguments or they set
    `memory.tensors` rules. `hpx sweep` records a file's arguments inline, so
    if they set no `memory.tensors` rule, give the transfer capture the same
-   arguments inline. Knob values, the rules that only
-   place constants, `optimization.plan` and each `memory.constraints[]`
-   entry's `max_size` are outside the digest too. In place of the size limits the digest holds the
+   arguments inline. So a capture placed by `model.weights_location` alone
+   does not pair with one placed by a constant rule. Knob values, what a rule
+   that only places constants says, `optimization.plan` and each
+   `memory.constraints[]` entry's `max_size` are outside the digest too. In place of the size limits the digest holds the
    memory, role and size of each of the module's arenas other than the
    constants', from the bundle's `memory_plan`. Other changes, such as the
    board, clocks, arena, stream pool, the memories `memory.constraints` lists,
