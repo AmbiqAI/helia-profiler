@@ -4,8 +4,8 @@ A capture's setup is one digest of its held settings as the bundle records
 them; :func:`_setup` builds it and :func:`_require_same_setup` refuses two
 sources whose setups differ, naming what differs when it can. Beside it,
 the pairing digest covers the same basis less where the constants sit, the
-plan the compiler read, the memories' size limits and whether the arguments
-came from a file, and adds where each
+plan the compiler read, the memories' size limits and an arguments file's
+override stamp, and adds where each
 arena landed and whether hpx kept heliaAOT's arena placement, so captures
 that differ only in the weights memory share it when hpx kept that placement
 in all of them or in none.
@@ -67,7 +67,8 @@ SETUP_EXCLUDED: frozenset[str] = frozenset(
 #: placement rule from ``weights_location``, and the heliaAOT arguments as
 #: given count only as the compiler received them, through its pairing digest
 #: (``engine.config_path`` may supply them in part, which a sweep records merged).
-#: The qualification follows from the overrides and baseline the basis holds.
+#: The qualification grades the overrides and baseline the basis holds and
+#: changes no build.
 PAIRING_EXCLUDED: frozenset[str] = frozenset(
     {
         "config.model.weights_location",

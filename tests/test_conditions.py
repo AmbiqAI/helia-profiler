@@ -216,10 +216,12 @@ def test_mixed_psram_cache_preparation(tmp_path, other, expected):
         # DTCM bypasses the data cache, so nothing of the constants is warm.
         ((Placement.TCM,), "cold", "cold"),
         ((Placement.TCM, Placement.TCM), "cold", "cold"),
-        # Cached and not invalidated: poisoning the pool can evict their lines.
+        # Cached and not invalidated, so the firmware does not state them cold.
         ((Placement.MRAM,), "unknown", "warm"),
         ((Placement.SRAM,), "unknown", "warm"),
         ((Placement.TCM, Placement.MRAM), "unknown", "warm"),
+        # No hpx-bound constant arena: nothing says where the constants are read.
+        ((), "unknown", "warm"),
     ],
 )
 def test_stream_evidence_preparation_without_psram_constants(tmp_path, where, firmware, recorded):
