@@ -308,7 +308,7 @@ RUN_EVIDENCE_SPECS: tuple[WireSpec, ...] = (
         WireKey.STREAM_EVIDENCE.wire,
         WireKind.KEY_VALUE,
         "profiling.stream_evidence is on: every instrumented run starts from a "
-        "poisoned stream pool and cold PSRAM constants.",
+        "poisoned stream pool and cold PSRAM constants; DTCM constants bypass the D-cache.",
         WireConsumer.UNCONSUMED,
         WireCriticality.DIAGNOSTIC,
         key=WireKey.STREAM_EVIDENCE,

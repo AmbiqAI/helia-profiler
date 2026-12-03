@@ -2248,6 +2248,13 @@ def test_a_capture_from_an_arguments_file_pairs_with_a_sweep_of_them(tmp_path: P
     # An override of the engine's own source is a different build.
     sourced = captured("sourced", from_file=True, source_path=str(tmp_path / "helia-aot"))
     assert sourced.pairing_digest != sweep.pairing_digest
+    # So is another dependency baseline, which only the compatibility record names.
+    path = tmp_path / "filed"
+    metadata = json.loads((path / "run_metadata.json").read_text(encoding="utf-8"))
+    metadata["config"]["compatibility"]["baseline_fingerprint"] = "0" * 64
+    (path / "run_metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+    _republish(path)
+    assert read_bundle(path).setup.pairing_digest != sweep.pairing_digest
 
 
 def test_a_default_tcm_capture_does_not_pair_with_an_accepted_psram_one(tmp_path: Path) -> None:

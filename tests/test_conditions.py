@@ -250,6 +250,39 @@ def test_stream_evidence_preparation_without_psram_constants(tmp_path, where, fi
     assert run_conditions(ctx).cache_regime == recorded
 
 
+@pytest.mark.parametrize(
+    ("stream_evidence", "regime"),
+    [(True, "cold"), (False, "warm")],
+)
+def test_only_constant_arenas_decide_the_preparation(tmp_path, stream_evidence, regime):
+    from tests.contracts.test_firmware_render_snapshots import _render
+
+    ctx = _ctx(
+        tmp_path, engine="helia-aot", extra={"profiling": {"stream_evidence": stream_evidence}}
+    )
+    regions = [
+        ArenaRegion(0, "weights", 64, 16, ArenaRole.CONSTANT, "tcm", Placement.TCM, "w.bin"),
+        ArenaRegion(1, "scratch", 64, 16, ArenaRole.SCRATCH, "sram", Placement.SRAM),
+        ArenaRegion(2, "state", 64, 16, ArenaRole.PERSISTENT, "mram", Placement.MRAM),
+    ]
+    ctx.engine_artifacts = dataclasses.replace(
+        _aot_artifacts(tmp_path), aot_allocate_arenas=False, aot_arena_regions=regions
+    )
+    rendered = _render(
+        "apollo510",
+        "rtt",
+        "helia-aot",
+        overrides={
+            "allocate_arenas": False,
+            "stream_evidence": stream_evidence,
+            "sweep_evidence": True,
+            "arena_regions": regions,
+        },
+    )
+    assert f'"{regime}");' in rendered
+    assert run_conditions(ctx).cache_regime == regime
+
+
 def test_aot_target_and_user_constant_rule(tmp_path: Path) -> None:
     ctx = _ctx(
         tmp_path,
