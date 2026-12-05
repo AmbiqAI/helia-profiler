@@ -34,7 +34,11 @@ def register(app: typer.Typer) -> None:
             "must agree within --tolerance of the larger or within 8 cycles, whichever is "
             "looser, so --tolerance 0 still allows 8 cycles, and they must report the same "
             "facts. Every bundle must profile the same model under the same recorded "
-            "conditions and setup: a digest of the run's "
+            "conditions and setup. A bundle whose conditions name no weights memory, "
+            "because a user rule for the constant kind placed the constants, takes it "
+            "from its plan's tensors when every constant is read from one memory: a "
+            "pinned constant's staged destination, else where it is stored. The setup is a "
+            "digest of the run's "
             "frozen settings less the heliaAOT knob values (optimization.<knob> and "
             "operators[].optimization.<knob>), the power, output and timeout sections "
             "and the run-only fields, plus the resolved toolchain and engine, the "
@@ -68,7 +72,7 @@ def register(app: typer.Typer) -> None:
             "schema is merged with the release that wrote it; heliaOptimus reads a "
             "hand-written table directly. The file's schema is "
             "helia_profiler/data/calibration.schema.v2.json. heliaOptimus matches the file "
-            "when the planner passes the same conditions, including application_load=none "
+            "when the planner passes the conditions it records, including application_load=none "
             "and, with PSRAM, external_memory_clock."
         ),
     )(calibrate_command)
