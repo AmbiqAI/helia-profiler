@@ -56,6 +56,22 @@ release pull requests from Conventional Commits.
   capture taken while it was still settling says so.
 
 
+## [0.6.6](https://github.com/AmbiqAI/helia-profiler/compare/v0.6.5...v0.6.6) (2026-12-05)
+
+
+### Features
+
+* **transfers:** adopt heliaAOT 1.12.0 and add five DMA calibration cells ([#731](https://github.com/AmbiqAI/helia-profiler/issues/731)) ([d5f6058](https://github.com/AmbiqAI/helia-profiler/commit/d5f6058624d6860066b274cfbfec3afb69f580be)), closes [#725](https://github.com/AmbiqAI/helia-profiler/issues/725)
+* **transfers:** measure transfer costs without a scheduled plan ([#733](https://github.com/AmbiqAI/helia-profiler/issues/733)) ([3b0b188](https://github.com/AmbiqAI/helia-profiler/commit/3b0b18889f810c688621f87e293513df1ced148f)), closes [#730](https://github.com/AmbiqAI/helia-profiler/issues/730)
+
+
+### Bug Fixes
+
+* **calibrate:** pair sweep calibrations with transfer captures ([#735](https://github.com/AmbiqAI/helia-profiler/issues/735)) ([94f5b03](https://github.com/AmbiqAI/helia-profiler/commit/94f5b03a0954c2c2eea9bbf5352f3960dc2f913c)), closes [#734](https://github.com/AmbiqAI/helia-profiler/issues/734)
+* **calibrate:** take the weights memory from the plan after a user constant rule ([#732](https://github.com/AmbiqAI/helia-profiler/issues/732)) ([b55e1d0](https://github.com/AmbiqAI/helia-profiler/commit/b55e1d087181f14c36f6b74115ed32dec47cd64b)), closes [#729](https://github.com/AmbiqAI/helia-profiler/issues/729)
+* **capture:** state cold for DTCM constants and pair captures from an arguments file ([#737](https://github.com/AmbiqAI/helia-profiler/issues/737)) ([6293cc4](https://github.com/AmbiqAI/helia-profiler/commit/6293cc4243a345c957454dcdfd770d4e11beb991)), closes [#736](https://github.com/AmbiqAI/helia-profiler/issues/736)
+* **zoo:** skip one private model on heliaAOT ([#727](https://github.com/AmbiqAI/helia-profiler/issues/727)) ([3f3235d](https://github.com/AmbiqAI/helia-profiler/commit/3f3235d55ddfc997632833c0b9b612eefed41d12))
+
 ## [0.6.5](https://github.com/AmbiqAI/helia-profiler/compare/v0.6.4...v0.6.5) (2026-11-26)
 
 
