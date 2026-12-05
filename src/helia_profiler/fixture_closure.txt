@@ -8,6 +8,7 @@ api.py
 calibration/__init__.py
 calibration/setup.py
 calibration/table.py
+calibration/weights_memory.py
 capture/__init__.py
 capture/parser.py
 capture/power_terminal.py

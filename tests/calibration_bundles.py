@@ -146,6 +146,7 @@ def bundle(
     effective_config_pairing: str | None = "9" * 64,
     weights_location: str | None = "tcm",
     layer_cycles_text: str | None = None,
+    plan_tensors: list[dict[str, Any]] | None = None,
     memory_plan: dict[str, Any] | None = MEMORY_PLAN,
 ) -> Path:
     """Write a result bundle as ``hpx profile --engine helia-aot`` would."""
@@ -241,6 +242,8 @@ def bundle(
         "model": {"file": "kws.tflite", "sha256": plan_sha256 or sha256, "subgraph": subgraph},
         "operators": PLAN_OPERATORS if plan_ops is None else plan_ops,
     }
+    if plan_tensors is not None:
+        plan["tensors"] = plan_tensors
     for name in plan_files:
         (path / name).write_text(json.dumps(plan), encoding="utf-8")
     publish_manifest(path)

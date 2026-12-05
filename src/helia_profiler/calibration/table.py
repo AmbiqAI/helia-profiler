@@ -109,6 +109,7 @@ from ..results import (
 from ..results.models import Conditions
 from ..results.serde import nested_get
 from .setup import Setup, _canonical, _require_same_setup, _setup
+from .weights_memory import converted_weights_memory
 
 #: The calibration file shape this release writes, and the only one it reads back.
 CALIBRATION_SCHEMA_VERSION = 2
@@ -541,6 +542,9 @@ def _read_bundle(
 ) -> CalibrationSource:
     source = str(run.path)
     _require_usable_cycles(run, source)
+    if converted_memory is None and _unplaced(run):
+        plan = _plan(run, source) if plan is None else plan
+        converted_memory = _plan_weights_memory(plan, source)
     conditions = _conditions(run, source, converted_memory=converted_memory)
     model_sha256 = _model_sha256(run, source)
     setup = _setup(run, source)
@@ -747,13 +751,39 @@ def _conditions(
             f"Bundle {source} records no weights memory: hpx set no placement rule for the "
             "constants, so heliaOptimus could not match the calibration to a plan.",
             hint=(
-                "Profile with model.weights_location set, or without a user rule for the "
-                "constant tensor kind."
+                "Profile without a user rule for the constant tensor kind, so that "
+                "model.weights_location places the constants."
             ),
         )
     if refusal is not None:
         raise CalibrationError(f"Bundle {source}: {refusal}.")
     return recorded
+
+
+def _unplaced(run: RunArtifacts) -> bool:
+    """Whether the bundle's conditions name no weights memory, as after a user constant rule."""
+    recorded = run.summary.get("conditions")
+    return isinstance(recorded, dict) and recorded.get("weights_memory") is None
+
+
+def _plan_weights_memory(plan: dict[str, Any], source: str) -> str | None:
+    """The one memory the converted plan places its constants in; ``None`` for a weightless plan.
+
+    A user rule for the constant kind replaces hpx's, so the run records no
+    weights memory; the plan the run converted still says where every
+    constant sits. A pinned constant is named by its staged destination, as
+    hpx records its own placement, so a slow capture and a fast one staged
+    from the same source memory stay apart.
+    """
+    if not plan.get("tensors"):
+        return None
+    try:
+        return converted_weights_memory(plan, staged=True)
+    except ValueError as exc:
+        raise CalibrationError(
+            f"Bundle {source} records no weights memory and its plan names no single one: {exc}.",
+            hint="Calibrate bundles whose plan reads every constant from one memory.",
+        ) from exc
 
 
 def _conditions_refusal(recorded: Mapping[str, Any]) -> str | None:
