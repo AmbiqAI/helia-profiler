@@ -98,7 +98,7 @@
 {%- endblock %}
 
 {% set constant_regions = arena_regions | selectattr("role", "equalto", "constant") | list %}
-{% if stream_evidence and constant_regions | map(attribute="placement") | psram_invalidation_covers_weights %}
+{% if stream_evidence and constant_regions | map(attribute="placement") | constants_start_cold %}
 {% set cache_preparation = "cold" %}
 {% elif not stream_evidence and warmup > 0 %}
 {% set cache_preparation = "warm" %}

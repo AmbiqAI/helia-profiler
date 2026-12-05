@@ -139,6 +139,8 @@ def _aot_artifacts(
         (Placement.PSRAM, True, "on", "cold"),
         (Placement.PSRAM, False, "on", "warm"),
         (Placement.MRAM, True, "on", "warm"),
+        (Placement.TCM, True, "on", "cold"),
+        (Placement.TCM, False, "on", "warm"),
         (Placement.PSRAM, True, "off", None),
     ],
 )
@@ -206,6 +208,79 @@ def test_mixed_psram_cache_preparation(tmp_path, other, expected):
     error = rendered.index("HPX_ERROR=psram_cache_invalidation_failed:region=%d", failure)
     assert rendered.index("hpx_park();", error) < rendered.index("uint32_t infer_start_cyc", error)
     assert run_conditions(ctx).cache_regime == expected
+
+
+@pytest.mark.parametrize(
+    ("where", "firmware", "recorded"),
+    [
+        # DTCM bypasses the data cache, so nothing of the constants is warm.
+        ((Placement.TCM,), "cold", "cold"),
+        ((Placement.TCM, Placement.TCM), "cold", "cold"),
+        # Cached and not invalidated, so the firmware does not state them cold.
+        ((Placement.MRAM,), "unknown", "warm"),
+        ((Placement.SRAM,), "unknown", "warm"),
+        ((Placement.TCM, Placement.MRAM), "unknown", "warm"),
+        # No hpx-bound constant arena: nothing says where the constants are read.
+        ((), "unknown", "warm"),
+    ],
+)
+def test_stream_evidence_preparation_without_psram_constants(tmp_path, where, firmware, recorded):
+    from tests.contracts.test_firmware_render_snapshots import _render
+
+    ctx = _ctx(tmp_path, engine="helia-aot", extra={"profiling": {"stream_evidence": True}})
+    regions = [
+        ArenaRegion(i, "weights", 64, 16, ArenaRole.CONSTANT, place.value, place, "weights.bin")
+        for i, place in enumerate(where)
+    ]
+    ctx.engine_artifacts = dataclasses.replace(
+        _aot_artifacts(tmp_path), aot_allocate_arenas=False, aot_arena_regions=regions
+    )
+    rendered = _render(
+        "apollo510",
+        "rtt",
+        "helia-aot",
+        overrides={
+            "allocate_arenas": False,
+            "stream_evidence": True,
+            "sweep_evidence": True,
+            "arena_regions": regions,
+        },
+    )
+    assert f'"{firmware}");' in rendered
+    assert run_conditions(ctx).cache_regime == recorded
+
+
+@pytest.mark.parametrize(
+    ("stream_evidence", "regime"),
+    [(True, "cold"), (False, "warm")],
+)
+def test_only_constant_arenas_decide_the_preparation(tmp_path, stream_evidence, regime):
+    from tests.contracts.test_firmware_render_snapshots import _render
+
+    ctx = _ctx(
+        tmp_path, engine="helia-aot", extra={"profiling": {"stream_evidence": stream_evidence}}
+    )
+    regions = [
+        ArenaRegion(0, "weights", 64, 16, ArenaRole.CONSTANT, "tcm", Placement.TCM, "w.bin"),
+        ArenaRegion(1, "scratch", 64, 16, ArenaRole.SCRATCH, "sram", Placement.SRAM),
+        ArenaRegion(2, "state", 64, 16, ArenaRole.PERSISTENT, "mram", Placement.MRAM),
+    ]
+    ctx.engine_artifacts = dataclasses.replace(
+        _aot_artifacts(tmp_path), aot_allocate_arenas=False, aot_arena_regions=regions
+    )
+    rendered = _render(
+        "apollo510",
+        "rtt",
+        "helia-aot",
+        overrides={
+            "allocate_arenas": False,
+            "stream_evidence": stream_evidence,
+            "sweep_evidence": True,
+            "arena_regions": regions,
+        },
+    )
+    assert f'"{regime}");' in rendered
+    assert run_conditions(ctx).cache_regime == regime
 
 
 def test_aot_target_and_user_constant_rule(tmp_path: Path) -> None:

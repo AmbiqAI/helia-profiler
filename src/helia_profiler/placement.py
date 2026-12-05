@@ -27,10 +27,14 @@ if TYPE_CHECKING:
     from .results import MemoryPlan
 
 
-def psram_invalidation_covers_weights(placements: Iterable[str]) -> bool:
-    """PSRAM range invalidation covers every cacheable constant. DTCM bypasses D-cache."""
+def constants_start_cold(placements: Iterable[str]) -> bool:
+    """Every run reads the constants cold under ``profiling.stream_evidence``.
+
+    Each constant arena lies in DTCM, which bypasses the D-cache, or in PSRAM,
+    whose range is invalidated before each run.
+    """
     regions = set(placements)
-    return Placement.PSRAM in regions and regions <= {Placement.PSRAM, Placement.TCM}
+    return bool(regions) and regions <= {Placement.PSRAM, Placement.TCM}
 
 
 def region_capacity(region: MemoryRegion, declared: int, layout: LinkerInput | None) -> int:

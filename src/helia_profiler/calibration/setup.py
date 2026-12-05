@@ -4,7 +4,8 @@ A capture's setup is one digest of its held settings as the bundle records
 them; :func:`_setup` builds it and :func:`_require_same_setup` refuses two
 sources whose setups differ, naming what differs when it can. Beside it,
 the pairing digest covers the same basis less where the constants sit, the
-plan the compiler read and the memories' size limits, and adds where each
+plan the compiler read, the memories' size limits and an arguments file's
+override stamp, and adds where each
 arena landed and whether hpx kept heliaAOT's arena placement, so captures
 that differ only in the weights memory share it when hpx kept that placement
 in all of them or in none.
@@ -66,9 +67,18 @@ SETUP_EXCLUDED: frozenset[str] = frozenset(
 #: placement rule from ``weights_location``, and the heliaAOT arguments as
 #: given count only as the compiler received them, through its pairing digest
 #: (``engine.config_path`` may supply them in part, which a sweep records merged).
+#: The qualification grades the overrides and baseline the basis holds and
+#: changes no build.
 PAIRING_EXCLUDED: frozenset[str] = frozenset(
-    {"config.model.weights_location", "config.engine.config.aot_args"}
+    {
+        "config.model.weights_location",
+        "config.engine.config.aot_args",
+        "config.compatibility.qualification",
+    }
 )
+#: The override stamp of a heliaAOT arguments file, which the pairing digest
+#: holds as the compiler received them.
+_CONFIG_PATH_OVERRIDE = "engine.config_path"
 #: Where the heliaAOT arguments sit in the frozen config; the knob values
 #: under them are removed by heliaAOT's own registry.
 _AOT_ARGS = ("config", "engine", "config", "aot_args")
@@ -304,6 +314,11 @@ def _pairing_basis(
     pairing = copy.deepcopy(dict(basis))
     for excluded in PAIRING_EXCLUDED:
         _remove(pairing, tuple(excluded.split(".")))
+    overrides = _lookup(pairing, ("config", "compatibility", "engine_overrides"))
+    if isinstance(overrides, list):
+        pairing["config"]["compatibility"]["engine_overrides"] = [
+            name for name in overrides if name != _CONFIG_PATH_OVERRIDE
+        ]
     pairing["engine"].pop(_EFFECTIVE_CONFIG, None)
     pairing["engine"][_PAIRING_CONFIG] = recorded
     # A sweep records a file's arguments inline, so it decides as inline ones.

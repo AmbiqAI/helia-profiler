@@ -2323,6 +2323,64 @@ def test_sweep_calibrations_and_a_transfer_capture_share_one_pairing_digest(
     assert captured("n", no_pool, sweep_evidence=True).pairing_digest != setups[0].pairing_digest
 
 
+def test_a_capture_from_an_arguments_file_pairs_with_a_sweep_of_them(tmp_path: Path) -> None:
+    """#736: an arguments file's override stamp stays out of the pairing digest."""
+    from helia_profiler.config import load_config
+    from helia_profiler.pipeline import serialize_config
+
+    aot_args = {
+        "memory": {
+            **PAIR_AOT_MEMORY,
+            "tensors": [
+                {"type": "constant", "attributes": {"memory": "PSRAM", "residency": "stream"}}
+            ],
+            "stream_pool": {"memory": "dtcm", "bytes": 16384},
+        }
+    }
+    config_file = tmp_path / "aot.yaml"
+    config_file.write_text("{}", encoding="utf-8")
+    model = tmp_path / "model.tflite"
+    model.write_bytes(b"\x00")
+
+    def captured(name: str, *, from_file: bool = False, **engine_config: Any) -> Setup:
+        path = _compiled(tmp_path / name, aot_args)
+        metadata = json.loads((path / "run_metadata.json").read_text(encoding="utf-8"))
+        engine = metadata["config"]["engine"]
+        if from_file:
+            engine["config_path"] = str(config_file)
+            engine["config"] = {}
+        engine["config"].update(engine_config)
+        # The record a run writes, from the configuration it was given.
+        given = {"type": "helia-aot", "config": dict(engine["config"])}
+        if from_file:
+            given["config_path"] = str(config_file)
+        frozen = serialize_config(
+            load_config(None, {"model": {"path": str(model)}, "engine": given})
+        )
+        metadata["config"]["compatibility"] = frozen["compatibility"]
+        (path / "run_metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+        _republish(path)
+        return read_bundle(_with_profiling(path, sweep_evidence=True)).setup
+
+    sweep = captured("sweep")
+    filed = captured("filed", from_file=True)
+    recorded = json.loads((tmp_path / "filed" / "run_metadata.json").read_text(encoding="utf-8"))
+    assert recorded["config"]["compatibility"]["engine_overrides"] == ["engine.config_path"]
+    assert sweep.pairing_digest is not None
+    assert filed.pairing_digest == sweep.pairing_digest
+    assert filed.digest != sweep.digest
+    # An override of the engine's own source is a different build.
+    sourced = captured("sourced", from_file=True, source_path=str(tmp_path / "helia-aot"))
+    assert sourced.pairing_digest != sweep.pairing_digest
+    # So is another dependency baseline, which only the compatibility record names.
+    path = tmp_path / "filed"
+    metadata = json.loads((path / "run_metadata.json").read_text(encoding="utf-8"))
+    metadata["config"]["compatibility"]["baseline"]["baseline_id"] = "another-baseline"
+    (path / "run_metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+    _republish(path)
+    assert read_bundle(path).setup.pairing_digest != sweep.pairing_digest
+
+
 def test_a_default_tcm_capture_does_not_pair_with_an_accepted_psram_one(tmp_path: Path) -> None:
     """hpx accepts PSRAM weights only with allocate_arenas false, and that setting is held."""
     external = {"memory": dict(PAIR_AOT_MEMORY)}
