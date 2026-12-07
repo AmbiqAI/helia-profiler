@@ -23,3 +23,13 @@ def test_a_release_can_be_started_by_hand_from_main() -> None:
     assert triggers["push"] == {"branches": ["main"]}
     assert "workflow_dispatch" in triggers
     assert workflow["jobs"]["release-please"]["if"] == "github.ref == 'refs/heads/main'"
+
+
+def test_a_manual_start_releases_as_a_push_does() -> None:
+    text = WORKFLOW_PATH.read_text()
+    assert "event_name" not in text.lower()
+    build = _workflow()["jobs"]["build"]
+    validate = next(
+        step for step in build["steps"] if step.get("name") == "Validate package version"
+    )
+    assert 'if [[ "${RELEASE_TAG}" != "v${package_version}" ]]; then' in validate["run"]

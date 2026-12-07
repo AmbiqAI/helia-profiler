@@ -81,7 +81,7 @@ jobs:
             echo "Source version ${source_version} does not match package version ${package_version}."
             exit 1
           fi
-          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${RELEASE_TAG}" != "v${package_version}" ]]; then
+          if [[ "${RELEASE_TAG}" != "v${package_version}" ]]; then
             echo "Release tag ${RELEASE_TAG} does not match package version ${package_version}."
             exit 1
           fi
