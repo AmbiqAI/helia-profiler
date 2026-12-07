@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+  # Restarts a release whose push run GitHub dropped or could not start.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,7 +20,7 @@ defaults:
 
 jobs:
   release-please:
-    if: github.event_name == 'push'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -79,7 +81,7 @@ jobs:
             echo "Source version ${source_version} does not match package version ${package_version}."
             exit 1
           fi
-          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${RELEASE_TAG}" != "v${package_version}" ]]; then
+          if [[ "${RELEASE_TAG}" != "v${package_version}" ]]; then
             echo "Release tag ${RELEASE_TAG} does not match package version ${package_version}."
             exit 1
           fi

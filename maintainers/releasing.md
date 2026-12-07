@@ -84,3 +84,9 @@ Published files and versions cannot be replaced. If a release is defective:
 Never move an existing version tag. A workflow interrupted during upload can
 be rerun for the same immutable release; `uv` verifies any already-present file
 before skipping it.
+
+If the Release run for a merged release pull request never starts, or fails
+at startup and cannot be retried, start the workflow by hand from `main`:
+`gh workflow run publish.yml --ref main`. Release Please finds the merged pull
+request still labelled `autorelease: pending` and creates the tag and GitHub
+Release, and the workflow then builds, verifies and publishes as after a push.
