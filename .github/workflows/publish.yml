@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+  # Restarts a release whose push run GitHub dropped or could not start.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,7 +20,7 @@ defaults:
 
 jobs:
   release-please:
-    if: github.event_name == 'push'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       actions: write
