@@ -707,6 +707,19 @@ Instrumented inference cycles and output identity refer
 to the same timed runs. When enabled, separately measured clean-window energy is reported as
 `clean_window_energy_uj`. The instrumented measurement leaves `energy_uj` null.
 
+`cycles` is the mean over the instrumented timed inferences of the capture:
+each iteration of each PMU pass, or each sample of a model-only capture, which
+counts as one pass. Warmups and the clean power window are not included.
+`cycles_spread` describes the same inferences: their count (`samples`), the
+number of passes (`passes`), and in cycles the fewest and most (`min`, `max`)
+and the standard deviation of one inference (`stdev`). Passes that read
+different numbers of counters carry different instrumentation costs, so `stdev`
+is taken within each pass and pooled, while `min` and `max` span every pass.
+`stdev` is null when no pass has a second inference. It is the scatter of single
+inferences, not the uncertainty of the mean `cycles`, and it covers one build,
+one flash and one session on one board. It does not cover drift between
+sessions, reflashes, boards or days.
+
 ## Measuring PSRAM copy costs
 
 Run `hpx transfers --config slow.yml -o transfers.json` with the slow
