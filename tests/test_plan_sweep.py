@@ -263,6 +263,7 @@ def test_failed_remeasurement_preserves_last_successful_receipt(tmp_path, monkey
         lambda *args, **kwargs: {
             "plan_sha256": digest,
             "cycles": 100,
+            "cycles_spread": {"samples": 2, "passes": 1, "min": 99, "max": 101, "stdev": 1.4},
             "dma_failures": 0,
             "energy_uj": None,
             "output_identical": True,
@@ -291,6 +292,7 @@ def test_failed_remeasurement_preserves_last_successful_receipt(tmp_path, monkey
     reused = run("reuse", False)
     assert reused.status == "cached"
     assert reused.measurement == initial.measurement
+    assert json.loads((tmp_path / reused.measurement).read_text())["cycles_spread"]["samples"] == 2
     assert len(captures) == 2
 
 

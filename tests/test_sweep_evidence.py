@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import json
-from dataclasses import replace
+from dataclasses import astuple, replace
 from pathlib import Path
 
 import pytest
 
 from helia_profiler.results import load_result_manifest
-from helia_profiler.sweep_evidence import _Timing, _timing, admit_measurement
+from helia_profiler.sweep_evidence import _Spread, _spread, _timing, admit_measurement
 from tests.calibration_bundles import CONDITIONS, bundle
 from tests.result_bundles import publish_manifest
 
@@ -43,6 +43,14 @@ def test_admission_joins_all_timed_runs_to_original_plan(tmp_path: Path, matches
     result = admit_measurement(run, plan_sha256="f" * 64, reference_outputs=_REFERENCES)
     assert result["plan_sha256"] == "f" * 64
     assert result["cycles"] == 103
+    assert result["schema_version"] == 1
+    assert result["cycles_spread"] == {
+        "samples": 2,
+        "passes": 1,
+        "min": 101,
+        "max": 105,
+        "stdev": pytest.approx(8**0.5),
+    }
     assert isinstance(result["conditions"], dict)
     assert result["conditions"]["cache_regime"] == "cold"
     assert result["dma_failures"] == 0
@@ -70,9 +78,60 @@ def test_incomplete_or_failed_inference_refused(original: str, replacement: str)
 
 
 def test_no_regime_for_disabled_cache():
-    assert _timing(_RAW.replace("DCACHE=on", "DCACHE=off"), _REFERENCES, "off") == _Timing(
-        103, None, True
-    )
+    timing = _timing(_RAW.replace("DCACHE=on", "DCACHE=off"), _REFERENCES, "off")
+    assert (timing.cycles, timing.regime, timing.output_identical) == (103, None, True)
+
+
+def _capture(passes: dict[str, list[int]]) -> str:
+    """A successful instrumented capture with these per-pass timed inference cycles."""
+    iterations = len(next(iter(passes.values())))
+    lines = [
+        "--- HPX_START ---",
+        "HPX_ENGINE=helia_aot",
+        "HPX_DCACHE=on",
+        "HPX_NUM_OUTPUTS=2",
+        f"HPX_ITERATIONS={iterations}",
+        f"HPX_NUM_PRESETS={len(passes)}",
+        f"HPX_PRESETS={','.join(passes)}",
+    ]
+    for preset, cycles in passes.items():
+        lines.append(f"--- HPX_PRESET {preset} ---")
+        for iteration, value in enumerate(cycles):
+            lines += [
+                f"--- HPX_ITER {iteration} ---",
+                f"HPX_AOT_RUN_EVIDENCE={value},0,warm",
+                *(f"HPX_OUTPUT_{n}_FNV1A64={digest}" for n, digest in enumerate(_REFERENCES)),
+            ]
+    lines += [f"HPX_PROFILED_INFER_COUNT={iterations * len(passes)}", "--- HPX_END ---"]
+    return "\n".join(lines)
+
+
+def test_spread_groups_timed_inferences_by_pmu_pass():
+    capture = _capture({"Cache": [100, 104], "Memory": [200, 204], "Stall": [300, 304]})
+    timing = _timing(capture, _REFERENCES, "on")
+    assert timing.cycles == 202
+    assert astuple(timing.spread)[:-1] == (6, 3, 100, 304)
+    assert timing.spread.stdev == pytest.approx(8**0.5)
+
+
+@pytest.mark.parametrize(
+    ("cycles", "iterations", "expected"),
+    [
+        ([101, 105], 2, _Spread(2, 1, 101, 105, 8**0.5)),
+        # A fixed offset between passes widens the range but not the deviation.
+        ([101, 105, 111, 115], 2, _Spread(4, 2, 101, 115, 8**0.5)),
+        ([101, 105, 97, 113], 2, _Spread(4, 2, 97, 113, 68**0.5)),
+        ([100, 100, 100], 3, _Spread(3, 1, 100, 100, 0.0)),
+        # One inference per pass says nothing about repeatability.
+        ([101], 1, _Spread(1, 1, 101, 101, None)),
+        ([101, 111], 1, _Spread(2, 2, 101, 111, None)),
+        ([1, 2**32 - 1], 2, _Spread(2, 1, 1, 2**32 - 1, (2**32 - 2) / 2**0.5)),
+    ],
+)
+def test_spread_pools_deviation_within_passes(cycles, iterations, expected):
+    spread = _spread(cycles, iterations)
+    assert astuple(spread)[:-1] == astuple(expected)[:-1]
+    assert spread.stdev == pytest.approx(expected.stdev)
 
 
 def test_static_samples_are_timed_and_checked_without_operator_callbacks(tmp_path: Path):
@@ -85,7 +144,9 @@ def test_static_samples_are_timed_and_checked_without_operator_callbacks(tmp_pat
         if not line.startswith(("--- HPX_ITER", "--- HPX_PRESET"))
     )
     static = static.replace(",cold", ",warm")
-    assert _timing(static, _REFERENCES, "on") == _Timing(103, "warm", True)
+    timing = _timing(static, _REFERENCES, "on")
+    assert (timing.cycles, timing.regime, timing.output_identical) == (103, "warm", True)
+    assert timing.spread == _spread([101, 105], 2)
     with pytest.raises(ValueError):
         _timing(static.replace(_REFERENCES[0], "bad", 1), _REFERENCES, "on")
     run = bundle(

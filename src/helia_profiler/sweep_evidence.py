@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import re
+import statistics
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .calibration.table import (
@@ -49,10 +51,38 @@ class _TimedRun:
 
 
 @dataclass(frozen=True)
+class _Spread:
+    samples: int
+    passes: int
+    min: int
+    max: int
+    stdev: float | None
+
+
+def _spread(cycles: list[int], iterations: int) -> _Spread:
+    # PMU passes read different numbers of counters per operator, so their instrumentation
+    # costs differ; the deviation is taken within each pass, then pooled.
+    passes = [cycles[i : i + iterations] for i in range(0, len(cycles), iterations)]
+    squares: list[float] = []
+    for chunk in passes:
+        mean = statistics.fmean(chunk)
+        squares.extend((value - mean) ** 2 for value in chunk)
+    freedom = len(cycles) - len(passes)
+    return _Spread(
+        len(cycles),
+        len(passes),
+        min(cycles),
+        max(cycles),
+        math.sqrt(math.fsum(squares) / freedom) if freedom else None,
+    )
+
+
+@dataclass(frozen=True)
 class _Timing:
     cycles: float
     regime: str | None
     output_identical: bool
+    spread: _Spread
 
 
 def _timed_run(lines: list[str], reference_outputs: tuple[str, ...], sample: str) -> _TimedRun:
@@ -132,10 +162,12 @@ def _timing(raw: str, reference_outputs: tuple[str, ...], cache: object) -> _Tim
     regimes = {run.preparation for run in runs}
     if cache == "on" and regimes not in ({"warm"}, {"cold"}):
         raise ValueError("Cache preparation unknown or inconsistent across timed runs")
+    cycles = [run.cycles for run in runs]
     return _Timing(
-        sum(run.cycles for run in runs) / len(runs),
+        sum(cycles) / len(cycles),
         regimes.pop() if cache == "on" else None,
         all(run.output_identical for run in runs),
+        _spread(cycles, iterations),
     )
 
 
@@ -202,6 +234,7 @@ def admit_measurement(
         "plan_sha256": plan_sha256,
         "conditions": conditions,
         "cycles": timing.cycles,
+        "cycles_spread": asdict(timing.spread),
         "energy_uj": None,
         "output_identical": timing.output_identical,
         "dma_failures": 0,

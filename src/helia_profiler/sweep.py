@@ -111,6 +111,7 @@ def _measurement_key(
             [
                 __version__,
                 "source-weights-memory",
+                "cycles-spread",
                 model_hash,
                 digest,
                 converted_sha,
