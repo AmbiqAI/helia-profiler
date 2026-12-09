@@ -18,7 +18,7 @@
       "const": "hpx.run-summary"
     },
     "schema_version": {
-      "const": 23
+      "const": 24
     },
     "engine": {
       "type": "string",

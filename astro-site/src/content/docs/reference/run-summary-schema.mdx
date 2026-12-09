@@ -190,3 +190,7 @@ qualify default memory accounting. [#657](https://github.com/AmbiqAI/helia-profi
 ### Version 23
 
 Captures with the weights cache enabled record the preparation of the constants in `conditions.cache_regime`. Captures on targets without a data cache record `weights_cache: off`. Read version 22 summaries with the HPX release that produced them.
+
+### Version 24
+
+With stream evidence, constants in MRAM are invalidated before each run like constants in PSRAM, and `conditions.cache_regime` records `cold` for them where version 23 recorded `warm`. Read version 23 summaries with the HPX release that produced them. [#723](https://github.com/AmbiqAI/helia-profiler/issues/723).

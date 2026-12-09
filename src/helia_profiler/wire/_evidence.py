@@ -308,7 +308,8 @@ RUN_EVIDENCE_SPECS: tuple[WireSpec, ...] = (
         WireKey.STREAM_EVIDENCE.wire,
         WireKind.KEY_VALUE,
         "profiling.stream_evidence is on: every instrumented run starts from a "
-        "poisoned stream pool and cold PSRAM constants; DTCM constants bypass the D-cache.",
+        "poisoned stream pool and cold PSRAM and MRAM constants; DTCM constants bypass the "
+        "D-cache.",
         WireConsumer.UNCONSUMED,
         WireCriticality.DIAGNOSTIC,
         key=WireKey.STREAM_EVIDENCE,
@@ -317,7 +318,7 @@ RUN_EVIDENCE_SPECS: tuple[WireSpec, ...] = (
         value_shape="1",
         note="The cache regime of the per-layer figures and HPX_PROFILED_INFER_*: "
         "before each instrumented run the pool is filled with 0x5A and the D-cache "
-        "is cleaned and invalidated over each PSRAM constant arena (a module "
+        "is cleaned and invalidated over each PSRAM and MRAM constant arena (a module "
         "without a pool gets the invalidate alone). The warm-ups and the clean "
         "window keep a warm cache. Without the setting no capture does either.",
     ),

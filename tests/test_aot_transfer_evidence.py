@@ -8,12 +8,14 @@ assertions are on the lines the firmware prints.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
+from helia_profiler.placement import INVALIDATED_CONSTANTS
 from tests.contracts.fixture_compile_cases import _AOT_TRANSFER_STUB, aot_model_stub
 from tests.test_aot_io_digests import _fnv1a64
 from tests.test_template_render import _render_aot
@@ -593,6 +595,33 @@ def test_diagnostic_cache_failure_reports_over_blocking_rtt():
     check = source.index("if (am_hal_cachectrl_dcache_invalidate", diagnostic)
     error = source.index("HPX_ERROR=psram_cache_invalidation_failed", check)
     assert "hpx_rtt_set_blocking();" in source[check:error]
+
+
+def test_stream_evidence_invalidates_exactly_the_psram_and_mram_constants():
+    """Timed and diagnostic runs alike, matching the placements the host records as cold."""
+    regions = [
+        {**_POOL_REGIONS[2], "region_id": 0},
+        *(
+            {**_POOL_REGIONS[1], "region_id": index, "placement": placement}
+            for index, placement in enumerate(("psram", "mram", "sram", "tcm"), start=1)
+        ),
+        {**_POOL_REGIONS[3], "region_id": 5, "placement": "mram"},
+    ]
+    source = _render_aot(
+        transport="rtt",
+        arena_region="psram",
+        arena_regions=regions,
+        stream_evidence=True,
+        transfer_diagnostics="timing",
+        transfer_diagnostic_iterations=1,
+    )
+    diagnostic = source.index("for (int diagnostic_iter")
+    for block in (_evidence_block(source), source[diagnostic:]):
+        invalidated = re.findall(r"\(uint32_t\)\(uintptr_t\)hpx_arena_buf_(\d+), ", block)
+        assert sorted(invalidated) == ["1", "2"]
+        assert {regions[int(i)]["placement"] for i in invalidated} == INVALIDATED_CONSTANTS
+        assert 'HPX_ERROR=psram_cache_invalidation_failed:region=%d\\n", 1)' in block
+        assert 'HPX_ERROR=mram_cache_invalidation_failed:region=%d\\n", 2)' in block
 
 
 def test_the_stream_evidence_block_runs_what_it_says(tmp_path: Path):

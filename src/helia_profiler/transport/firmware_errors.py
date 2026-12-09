@@ -118,6 +118,10 @@ ERROR_HINTS: dict[FirmwareErrorCode, str] = {
         "The target could not prepare the PSRAM constant arena for cold-cache measurement. "
         "Check the reported region against the bound PSRAM address and size."
     ),
+    FirmwareErrorCode.MRAM_CACHE_INVALIDATION_FAILED: (
+        "The target could not prepare the MRAM constant arena for cold-cache measurement. "
+        "Check the reported region against the bound MRAM address and size."
+    ),
     FirmwareErrorCode.PSRAM_INFO_FAILED: (
         "PSRAM initialised but its info query failed, so the firmware has no "
         "base address to place PSRAM data at.  This is a driver/hardware "
