@@ -503,7 +503,7 @@ _DIMENSION_SPECS: tuple[DimensionSpec, ...] = (
         ),
     ),
     # heliaAOT's profiling.stream_evidence, appended last: with it every
-    # instrumented run reads its PSRAM constants cold and starts from a
+    # instrumented run reads its PSRAM and MRAM constants cold and starts from a
     # poisoned stream pool. Informative, like the cache condition above.
     DimensionSpec(
         ComparisonDimension.STREAM_EVIDENCE,
@@ -513,7 +513,7 @@ _DIMENSION_SPECS: tuple[DimensionSpec, ...] = (
         label="Stream evidence",
         derive=derive_stream_evidence,
         mismatch_hint=(
-            "One run read its PSRAM constants cold before every instrumented "
+            "One run read its PSRAM and MRAM constants cold before every instrumented "
             "run (profiling.stream_evidence) and the other did not, so the "
             "per-layer cycles measure different cache regimes."
         ),

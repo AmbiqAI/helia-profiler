@@ -130,12 +130,13 @@ class ProfilingConfig:
     # (rebind, model_init, one run) is then reported. Every other run keeps
     # the default budget.
     transfer_timeout_probe: bool = False
-    # heliaAOT module with a bound stream pool or PSRAM constant arenas,
-    # Apollo5 family: every instrumented run starts from a poisoned pool and
-    # cold PSRAM constants (each constant arena cleaned and invalidated), so a
-    # late or missing copy shows in the outputs and constant reads reach the
-    # MSPI controller. This extra maintenance applies to instrumented runs;
-    # the clean window follows profiling.dcache. Reports HPX_STREAM_EVIDENCE=1.
+    # heliaAOT module with a bound stream pool or PSRAM or MRAM constant
+    # arenas, Apollo5 family: every instrumented run starts from a poisoned
+    # pool and cold constants (each PSRAM and MRAM constant arena cleaned and
+    # invalidated), so a late or missing copy shows in the outputs and the
+    # first read of each constant line goes to its memory. This extra
+    # maintenance applies to instrumented runs; the clean window follows
+    # profiling.dcache. Reports HPX_STREAM_EVIDENCE=1.
     stream_evidence: bool = False
     #: Run the PSRAM transfer-cost matrix after model profiling.
     transfer_costs: bool = field(default=False, metadata={"omit_default": True})

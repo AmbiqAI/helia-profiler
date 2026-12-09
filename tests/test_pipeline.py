@@ -772,6 +772,9 @@ def test_the_transfer_timeout_probe_needs_the_emitted_provider(tmp_path: Path, p
 _SCRATCH = ("scratch", "tcm")
 _POOL = ("pool", "tcm")
 _PSRAM_CONSTANTS = ("constant", "psram")
+_MRAM_CONSTANTS = ("constant", "mram")
+_SRAM_CONSTANTS = ("constant", "sram")
+_NOTHING_TO_PREPARE = "stream pool or PSRAM or MRAM constant"
 
 
 @pytest.mark.parametrize(
@@ -779,14 +782,25 @@ _PSRAM_CONSTANTS = ("constant", "psram")
     [
         ("apollo510", "apollo510_evb", (_SCRATCH, _POOL), False, None),
         ("apollo510", "apollo510_evb", (_SCRATCH, _PSRAM_CONSTANTS), False, None),
+        ("apollo510", "apollo510_evb", (_SCRATCH, _MRAM_CONSTANTS), False, None),
         ("apollo510", "apollo510_evb", (_SCRATCH, _PSRAM_CONSTANTS, _POOL), False, None),
         ("apollo4p", "apollo4p_evb", (_SCRATCH, _POOL), False, "explicit D-cache"),
-        ("apollo510", "apollo510_evb", (_SCRATCH,), False, "stream pool or PSRAM constant"),
-        ("apollo510", "apollo510_evb", (_SCRATCH, _POOL), True, "stream pool or PSRAM constant"),
+        ("apollo510", "apollo510_evb", (_SCRATCH,), False, _NOTHING_TO_PREPARE),
+        ("apollo510", "apollo510_evb", (_SCRATCH, _SRAM_CONSTANTS), False, _NOTHING_TO_PREPARE),
+        ("apollo510", "apollo510_evb", (_SCRATCH, _POOL), True, _NOTHING_TO_PREPARE),
     ],
-    ids=["pool", "psram-constants", "pool-and-constants", "apollo4p", "neither", "internal"],
+    ids=[
+        "pool",
+        "psram-constants",
+        "mram-constants",
+        "pool-and-constants",
+        "apollo4p",
+        "neither",
+        "sram-constants",
+        "internal",
+    ],
 )
-def test_stream_evidence_needs_an_explicit_dcache_and_a_pool_or_psram_constants(
+def test_stream_evidence_needs_an_explicit_dcache_and_something_to_prepare(
     tmp_path: Path, soc, board, regions, allocate, refusal
 ):
     from helia_profiler.engines.base import ArenaRegion, HeliaAotArtifacts

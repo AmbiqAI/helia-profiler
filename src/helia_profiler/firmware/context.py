@@ -11,7 +11,7 @@ from ..config import DEFAULT_ARENA_SIZE_BYTES, CleanWindowProbe, Transport
 from ..engines import EngineType
 from ..engines.base import ExecutorchArtifacts, HeliaAotArtifacts
 from ..errors import ConfigError, FirmwareError, PipelineError
-from ..placement import ArenaRole, Placement
+from ..placement import INVALIDATED_CONSTANTS, ArenaRole, Placement
 from ..platform.counters import (
     plan_passes,
     resolve_counters,
@@ -673,7 +673,7 @@ def _check_stream_evidence(
     soc: Any, regions: tuple["ArenaRegion", ...], *, allocate_arenas: bool
 ) -> None:
     """profiling.stream_evidence needs per-range D-cache maintenance and something to apply
-    it to: a bound stream pool (the poison) or PSRAM constant arenas (the invalidate)."""
+    it to: a bound stream pool (the poison) or PSRAM or MRAM constant arenas (the invalidate)."""
     if not soc.capabilities.memory.has_dcache:
         raise ConfigError(
             f"profiling.stream_evidence needs a part with an explicit D-cache (Apollo5 "
@@ -683,14 +683,14 @@ def _check_stream_evidence(
     bound = () if allocate_arenas else regions
     if not any(
         region.role is ArenaRole.POOL
-        or (region.role is ArenaRole.CONSTANT and region.placement is Placement.PSRAM)
+        or (region.role is ArenaRole.CONSTANT and region.placement in INVALIDATED_CONSTANTS)
         for region in bound
     ):
         raise ConfigError(
             "profiling.stream_evidence needs a heliaAOT module whose stream pool or "
-            "PSRAM constant arenas hpx binds, and this module has neither.",
+            "PSRAM or MRAM constant arenas hpx binds, and this module has neither.",
             hint="Convert with memory.allocate_arenas: false and either memory.stream_pool "
-            "or constants in PSRAM, or turn the setting off.",
+            "or constants in PSRAM or MRAM, or turn the setting off.",
         )
 
 

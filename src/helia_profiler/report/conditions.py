@@ -14,7 +14,7 @@ from ..engines.helia_aot.compile import (
     user_wildcard_kinds,
 )
 from ..errors import EngineError
-from ..placement import ArenaRole, Placement, constants_start_cold
+from ..placement import INVALIDATED_CONSTANTS, ArenaRole, Placement, constants_start_cold
 from ..platform import get_soc_for_board
 from ..results.models import Conditions
 
@@ -60,7 +60,8 @@ def _cache_regime(ctx: PipelineContext) -> str | None:
     placements = {r.placement for r in artifacts.aot_arena_regions if r.role is ArenaRole.CONSTANT}
     if constants_start_cold(placements):
         return "cold"
-    return None if Placement.PSRAM in placements else "warm"
+    # Some constants invalidated and others not: neither regime describes the run.
+    return None if placements & INVALIDATED_CONSTANTS else "warm"
 
 
 def _target_name(ctx: PipelineContext) -> str:

@@ -160,15 +160,15 @@ hpx profile --config hpx.yml --board apollo510b_evb --iterations 50 --output-dir
   figures and `HPX_PROFILED_INFER_*`. The warm-ups and clean window follow
   `profiling.dcache`. The capture says `HPX_STREAM_EVIDENCE=1`.
   - Before every instrumented run, hpx fills the stream pool with `0x5A` and
-    cleans and invalidates the D-cache over each PSRAM constant arena. A late or
-    missing copy then shows in the outputs, and every constant read reaches the
-    MSPI controller.
-  - It applies to any module whose stream pool or PSRAM constant arenas hpx
-    binds, with dma units, cpu units or none. A module without a pool gets the
-    invalidate alone. The unstreamed reference capture takes the setting too,
+    cleans and invalidates the D-cache over each PSRAM and MRAM constant arena.
+    A late or missing copy then shows in the outputs, and the first read of
+    each constant cache line goes to its memory.
+  - It applies to any module whose stream pool or PSRAM or MRAM constant arenas
+    hpx binds, with dma units, cpu units or none. A module without a pool gets
+    the invalidate alone. The unstreamed reference capture takes the setting too,
     so compared captures share one regime.
   - It is refused on parts without an explicit D-cache (Apollo3, Apollo4), for
-    modules with neither a bound pool nor PSRAM constants, and for other
+    modules with neither a bound pool nor PSRAM or MRAM constants, and for other
     engines.
   - Without the setting, no capture is poisoned or invalidated.
 

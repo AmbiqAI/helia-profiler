@@ -182,7 +182,7 @@ Source: `src/helia_profiler/config/profiling.py:132`
 stream_evidence: bool = False
 ```
 
-Source: `src/helia_profiler/config/profiling.py:139`
+Source: `src/helia_profiler/config/profiling.py:140`
 
 ### helia_profiler.ProfilingConfig.transfer_costs
 
@@ -192,7 +192,7 @@ Source: `src/helia_profiler/config/profiling.py:139`
 transfer_costs: bool = field(default=False, metadata={'omit_default': True})
 ```
 
-Source: `src/helia_profiler/config/profiling.py:141`
+Source: `src/helia_profiler/config/profiling.py:142`
 
 ### helia_profiler.ProfilingConfig.transfer_provider_plan
 
@@ -202,7 +202,7 @@ Source: `src/helia_profiler/config/profiling.py:141`
 transfer_provider_plan: Path | None = field(default=None, metadata={'omit_default': True})
 ```
 
-Source: `src/helia_profiler/config/profiling.py:143`
+Source: `src/helia_profiler/config/profiling.py:144`
 
 ### helia_profiler.ProfilingConfig.sweep_evidence
 
@@ -212,7 +212,7 @@ Source: `src/helia_profiler/config/profiling.py:143`
 sweep_evidence: bool = field(default=False, metadata={'omit_default': True})
 ```
 
-Source: `src/helia_profiler/config/profiling.py:145`
+Source: `src/helia_profiler/config/profiling.py:146`
 
 ### helia_profiler.ProfilingConfig.transfer_diagnostics
 
@@ -222,7 +222,7 @@ Source: `src/helia_profiler/config/profiling.py:145`
 transfer_diagnostics: Literal['off', 'timing', 'overlap', 'trace'] = field(default='off', metadata={'omit_default': True})
 ```
 
-Source: `src/helia_profiler/config/profiling.py:147`
+Source: `src/helia_profiler/config/profiling.py:148`
 
 ### helia_profiler.ProfilingConfig.transfer_diagnostic_iterations
 
@@ -232,7 +232,7 @@ Source: `src/helia_profiler/config/profiling.py:147`
 transfer_diagnostic_iterations: int = field(default=1, metadata={'omit_default': True})
 ```
 
-Source: `src/helia_profiler/config/profiling.py:150`
+Source: `src/helia_profiler/config/profiling.py:151`
 
 ### helia_profiler.ProfilingConfig.transfer_trace_max_pieces
 
@@ -242,7 +242,7 @@ Source: `src/helia_profiler/config/profiling.py:150`
 transfer_trace_max_pieces: int = field(default=256, metadata={'omit_default': True})
 ```
 
-Source: `src/helia_profiler/config/profiling.py:152`
+Source: `src/helia_profiler/config/profiling.py:153`
 
 ### helia_profiler.ProfilingConfig.extreme_mode
 
@@ -252,7 +252,7 @@ Source: `src/helia_profiler/config/profiling.py:152`
 extreme_mode: bool = False
 ```
 
-Source: `src/helia_profiler/config/profiling.py:166`
+Source: `src/helia_profiler/config/profiling.py:167`
 
 ### helia_profiler.ProfilingConfig.dcache
 
@@ -262,7 +262,7 @@ Source: `src/helia_profiler/config/profiling.py:166`
 dcache: Literal['on', 'off'] = field(default='on', metadata={'omit_default': True})
 ```
 
-Source: `src/helia_profiler/config/profiling.py:169`
+Source: `src/helia_profiler/config/profiling.py:170`
 
 ## helia_profiler.ClockSelection
 

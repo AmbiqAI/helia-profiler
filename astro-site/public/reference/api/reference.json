@@ -1455,9 +1455,9 @@
                   "returns": [],
                   "signature": "stream_evidence: bool = False",
                   "source": {
-                    "line": 139,
+                    "line": 140,
                     "path": "src/helia_profiler/config/profiling.py",
-                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L139"
+                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L140"
                   },
                   "summary": ""
                 },
@@ -1474,9 +1474,9 @@
                   "returns": [],
                   "signature": "transfer_costs: bool = field(default=False, metadata={'omit_default': True})",
                   "source": {
-                    "line": 141,
+                    "line": 142,
                     "path": "src/helia_profiler/config/profiling.py",
-                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L141"
+                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L142"
                   },
                   "summary": ""
                 },
@@ -1493,9 +1493,9 @@
                   "returns": [],
                   "signature": "transfer_provider_plan: Path | None = field(default=None, metadata={'omit_default': True})",
                   "source": {
-                    "line": 143,
+                    "line": 144,
                     "path": "src/helia_profiler/config/profiling.py",
-                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L143"
+                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L144"
                   },
                   "summary": ""
                 },
@@ -1512,9 +1512,9 @@
                   "returns": [],
                   "signature": "sweep_evidence: bool = field(default=False, metadata={'omit_default': True})",
                   "source": {
-                    "line": 145,
+                    "line": 146,
                     "path": "src/helia_profiler/config/profiling.py",
-                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L145"
+                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L146"
                   },
                   "summary": ""
                 },
@@ -1531,9 +1531,9 @@
                   "returns": [],
                   "signature": "transfer_diagnostics: Literal['off', 'timing', 'overlap', 'trace'] = field(default='off', metadata={'omit_default': True})",
                   "source": {
-                    "line": 147,
+                    "line": 148,
                     "path": "src/helia_profiler/config/profiling.py",
-                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L147"
+                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L148"
                   },
                   "summary": ""
                 },
@@ -1550,9 +1550,9 @@
                   "returns": [],
                   "signature": "transfer_diagnostic_iterations: int = field(default=1, metadata={'omit_default': True})",
                   "source": {
-                    "line": 150,
+                    "line": 151,
                     "path": "src/helia_profiler/config/profiling.py",
-                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L150"
+                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L151"
                   },
                   "summary": ""
                 },
@@ -1569,9 +1569,9 @@
                   "returns": [],
                   "signature": "transfer_trace_max_pieces: int = field(default=256, metadata={'omit_default': True})",
                   "source": {
-                    "line": 152,
+                    "line": 153,
                     "path": "src/helia_profiler/config/profiling.py",
-                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L152"
+                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L153"
                   },
                   "summary": ""
                 },
@@ -1588,9 +1588,9 @@
                   "returns": [],
                   "signature": "extreme_mode: bool = False",
                   "source": {
-                    "line": 166,
+                    "line": 167,
                     "path": "src/helia_profiler/config/profiling.py",
-                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L166"
+                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L167"
                   },
                   "summary": ""
                 },
@@ -1607,9 +1607,9 @@
                   "returns": [],
                   "signature": "dcache: Literal['on', 'off'] = field(default='on', metadata={'omit_default': True})",
                   "source": {
-                    "line": 169,
+                    "line": 170,
                     "path": "src/helia_profiler/config/profiling.py",
-                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L169"
+                    "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L170"
                   },
                   "summary": ""
                 }

@@ -138,7 +138,8 @@ def _aot_artifacts(
     [
         (Placement.PSRAM, True, "on", "cold"),
         (Placement.PSRAM, False, "on", "warm"),
-        (Placement.MRAM, True, "on", "warm"),
+        (Placement.MRAM, True, "on", "cold"),
+        (Placement.MRAM, False, "on", "warm"),
         (Placement.TCM, True, "on", "cold"),
         (Placement.TCM, False, "on", "warm"),
         (Placement.PSRAM, True, "off", None),
@@ -180,8 +181,11 @@ def test_per_tensor_psram_placement_determines_actual_cache_preparation(tmp_path
     assert conditions.cache_regime == "cold"
 
 
-@pytest.mark.parametrize(("other", "expected"), [(Placement.TCM, "cold"), (Placement.MRAM, None)])
-def test_mixed_psram_cache_preparation(tmp_path, other, expected):
+@pytest.mark.parametrize(
+    ("other", "expected"),
+    [(Placement.TCM, "cold"), (Placement.MRAM, "cold"), (Placement.SRAM, None)],
+)
+def test_mixed_cache_preparation_with_psram_constants(tmp_path, other, expected):
     from tests.contracts.test_firmware_render_snapshots import _render
 
     ctx = _ctx(tmp_path, engine="helia-aot", extra={"profiling": {"stream_evidence": True}})
@@ -216,15 +220,20 @@ def test_mixed_psram_cache_preparation(tmp_path, other, expected):
         # DTCM bypasses the data cache, so nothing of the constants is warm.
         ((Placement.TCM,), "cold", "cold"),
         ((Placement.TCM, Placement.TCM), "cold", "cold"),
+        # MRAM is invalidated before each run, as PSRAM is.
+        ((Placement.MRAM,), "cold", "cold"),
+        ((Placement.TCM, Placement.MRAM), "cold", "cold"),
         # Cached and not invalidated, so the firmware does not state them cold.
-        ((Placement.MRAM,), "unknown", "warm"),
         ((Placement.SRAM,), "unknown", "warm"),
-        ((Placement.TCM, Placement.MRAM), "unknown", "warm"),
+        # Some constants invalidated and others not: no regime describes the run.
+        ((Placement.MRAM, Placement.SRAM), "unknown", None),
         # No hpx-bound constant arena: nothing says where the constants are read.
         ((), "unknown", "warm"),
     ],
 )
-def test_stream_evidence_preparation_without_psram_constants(tmp_path, where, firmware, recorded):
+def test_stream_evidence_preparation_without_psram_constants_in_the_mix(
+    tmp_path, where, firmware, recorded
+):
     from tests.contracts.test_firmware_render_snapshots import _render
 
     ctx = _ctx(tmp_path, engine="helia-aot", extra={"profiling": {"stream_evidence": True}})

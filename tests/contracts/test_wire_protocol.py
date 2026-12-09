@@ -238,6 +238,8 @@ _PSRAM_BLOB_REGION = {
     "blob_filename": "psram_weights.bin",
     "role": "constant",
 }
+#: MRAM sidecars must cover their arena exactly, and the compile gate's stand-in blob is 1 byte.
+_MRAM_BLOB_REGION = {**_PSRAM_BLOB_REGION, "region_id": 4, "placement": "mram", "size": 1}
 #: A PSRAM arena region with NO sidecar blob. Without it every PSRAM-placed
 #: region in the matrix also carried a blob, which made
 #: ``GATE_AOT_PSRAM_ARENAS`` and ``GATE_AOT_CONST_BLOBS_IN_PSRAM`` true on
@@ -443,6 +445,17 @@ def _matrix() -> list[_Render]:
                 "transfer_costs": True,
                 "sweep_evidence": True,
                 "arena_regions": [_PSRAM_BLOB_REGION],
+            },
+        ),
+        _Render(
+            "ap510|rtt|helia-aot|stream-evidence-mram",
+            "apollo510",
+            "rtt",
+            "helia-aot",
+            overrides={
+                "stream_evidence": True,
+                "sweep_evidence": True,
+                "arena_regions": [_MRAM_BLOB_REGION],
             },
         ),
         *(
@@ -802,6 +815,12 @@ _PREDICATES = {
         and not v.get("power_only")
         and any(r["role"] == "constant" and r["placement"] == "psram" for r in _regions(v))
     ),
+    "stream_evidence and per_layer_profiling and not power_only and MRAM constant arenas": lambda v: (
+        bool(v.get("stream_evidence"))
+        and v.get("per_layer_profiling", True)
+        and not v.get("power_only")
+        and any(r["role"] == "constant" and r["placement"] == "mram" for r in _regions(v))
+    ),
     "stream_evidence": lambda v: bool(v.get("stream_evidence")),
     "transfer_timeout_probe and not power_only": (
         lambda v: bool(v.get("transfer_timeout_probe")) and not _power(v)
@@ -1126,6 +1145,7 @@ def test_error_code_catalogue():
         "bind_arena_failed",
         "const_blob_psram_write_failed",
         "psram_cache_invalidation_failed",
+        "mram_cache_invalidation_failed",
         "model_init_failed",
         "model_run_failed",
         "transfer_bind_failed",

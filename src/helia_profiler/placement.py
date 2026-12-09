@@ -27,14 +27,18 @@ if TYPE_CHECKING:
     from .results import MemoryPlan
 
 
+#: Constant arenas whose D-cache range ``profiling.stream_evidence`` invalidates before each run.
+INVALIDATED_CONSTANTS = frozenset({Placement.PSRAM, Placement.MRAM})
+
+
 def constants_start_cold(placements: Iterable[str]) -> bool:
     """Every run reads the constants cold under ``profiling.stream_evidence``.
 
-    Each constant arena lies in DTCM, which bypasses the D-cache, or in PSRAM,
-    whose range is invalidated before each run.
+    Each constant arena lies in DTCM, which bypasses the D-cache, or in PSRAM
+    or MRAM, whose range is invalidated before each run.
     """
     regions = set(placements)
-    return bool(regions) and regions <= {Placement.PSRAM, Placement.TCM}
+    return bool(regions) and regions <= INVALIDATED_CONSTANTS | {Placement.TCM}
 
 
 def region_capacity(region: MemoryRegion, declared: int, layout: LinkerInput | None) -> int:
