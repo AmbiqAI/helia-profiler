@@ -407,7 +407,7 @@ def test_every_artifact_records_the_same_conditions(tmp_path: Path, cache_mode: 
         expected["cache_regime"] = "warm"
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
     metadata = json.loads((out / "run_metadata.json").read_text(encoding="utf-8"))
-    assert summary["schema_version"] == RUN_SUMMARY_SCHEMA_VERSION == 23
+    assert summary["schema_version"] == RUN_SUMMARY_SCHEMA_VERSION == 24
     assert summary["conditions"] == expected
     assert list(summary["conditions"]) == list(expected)
     assert metadata["conditions"] == expected
