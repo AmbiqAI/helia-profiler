@@ -353,7 +353,9 @@ size splits a way.
   the misses of a real 32 KiB cache. Every heliaAOT row of
   `profile_results.csv` carries `cached_bytes`, the bytes of the operator's
   tensors in SRAM, MRAM or PSRAM (TCM bypasses the cache), and an emulated
-  run adds `exceeds_emulated_cache`: treat a `True` row as a lower bound. The
+  run adds `exceeds_emulated_cache`: treat a `True` row as a lower bound. An
+  empty `cached_bytes` means the compiler did not record every tensor's id,
+  size and memory; that row is not flagged either way. The
   filler assumes the cache replaces lines close to least recently used; the
   bench check against a real 32 KiB cache is the evidence for that.
 - **Scope.** heliaAOT CPU modules with per-layer callbacks on built-in boards

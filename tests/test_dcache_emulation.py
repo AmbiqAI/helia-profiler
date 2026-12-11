@@ -259,6 +259,8 @@ def _manifest():
         {"idx": 2, "id": 2, "inputs": [tensor(6, "dtcm", 40000), tensor(9, "itcm", 512)]},
         {"idx": 3, "id": 3, "inputs": [tensor(7, "mram", "many")]},
         {"idx": 4, "id": 4, "inputs": [{"id": 10, "nbytes": 64}]},
+        {"idx": 5, "id": 5, "inputs": [{"nbytes": 20000, "memory": "mram"}]},
+        {"idx": 6, "id": 6, "inputs": [tensor(11, "hbram", 64)]},
     ]
 
 
@@ -270,7 +272,7 @@ def test_cached_bytes_count_each_cached_tensor_once_and_skip_unrecorded_entries(
 def _pmu(dcache):
     layers = [
         LayerResult(id=i, op=f"CONV_2D:{i}", counters={"ARM_PMU_CPU_CYCLES": 10}, cycles=10)
-        for i in range(5)
+        for i in range(7)
     ]
     return PmuResult(meta=FirmwareMeta(dcache=dcache), layers=layers)
 
@@ -278,8 +280,8 @@ def _pmu(dcache):
 def test_csv_flags_each_operator_whose_cached_bytes_exceed_the_emulated_cache(tmp_path, caplog):
     path = _write_csv(_pmu("emulated:32768"), tmp_path, aot_op_manifest=_manifest())
     rows = list(csv.DictReader(path.open()))
-    assert [r["cached_bytes"] for r in rows] == ["19200", "37696", "0", "", ""]
-    assert [r["exceeds_emulated_cache"] for r in rows] == ["False", "True", "False", "", ""]
+    assert [r["cached_bytes"] for r in rows] == ["19200", "37696", "0", "", "", "", ""]
+    assert [r["exceeds_emulated_cache"] for r in rows] == ["False", "True", "False"] + [""] * 4
     assert "CONV_2D:1" in caplog.text and "CONV_2D:2" not in caplog.text
     plain = _write_csv(_pmu("on"), tmp_path, aot_op_manifest=_manifest())
     header = next(csv.reader(plain.open()))
@@ -440,3 +442,13 @@ def test_the_run_conditions_keep_the_regime_under_emulation(tmp_path, stream_evi
     set_profile_result(ctx, PmuResult(meta=FirmwareMeta(dcache="emulated:32768")))
     conditions = run_conditions(ctx)
     assert (conditions.weights_cache, conditions.cache_regime) == ("emulated:32768", regime)
+
+
+def test_the_cached_memories_follow_the_heliaaot_memory_mapping():
+    from helia_profiler.engines.helia_aot.manifest import _AOT_MEMORY_TO_PLACEMENT
+    from helia_profiler.modelcost import layer_attribution
+
+    cached = layer_attribution._CACHED_MEMORIES
+    uncached = layer_attribution._UNCACHED_MEMORIES
+    assert cached | uncached == set(_AOT_MEMORY_TO_PLACEMENT)
+    assert uncached == {m for m, p in _AOT_MEMORY_TO_PLACEMENT.items() if p is Placement.TCM}

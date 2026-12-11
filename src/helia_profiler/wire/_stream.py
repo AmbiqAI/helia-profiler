@@ -312,7 +312,9 @@ START_HEADER_SPECS: tuple[WireSpec, ...] = (
         note="STIMER runs from its own 32.768 kHz crystal, so this catches "
         "a perf mode that did not take. Checked against the platform "
         "registry (>5% divergence warns). Absent when the crystal fails to "
-        "settle; the clean window then reports HPX_ERROR=stimer_dead.",
+        "settle; a STIMER-timed clean window then reports HPX_ERROR=stimer_dead, "
+        "while the cycle-counter window of profiling.dcache_emulate_kb reports "
+        "nothing more.",
     ),
     _spec(
         WireKey.BURST_AVAIL.wire,

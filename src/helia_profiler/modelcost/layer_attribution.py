@@ -102,18 +102,20 @@ def manifest_kernel_calls(manifest: Sequence[Any]) -> dict[int, tuple[tuple[str,
     return calls
 
 
-#: heliaAOT memory types the Cortex-M55 data cache serves; TCM bypasses it.
-_CACHED_MEMORIES = frozenset({"sram", "mram", "psram"})
+#: heliaAOT memory types the Cortex-M55 data cache serves, and the TCMs that
+#: bypass it; any other name leaves the operator unsized.
+_CACHED_MEMORIES = frozenset({"sram", "dram", "mram", "psram"})
+_UNCACHED_MEMORIES = frozenset({"dtcm", "itcm"})
 
 
 def manifest_cached_bytes(manifest: Sequence[Any]) -> dict[int, int]:
     """Execution position -> bytes of the operator's tensors in cached memory.
 
     Sums ``nbytes`` over the entry's inputs, outputs and local tensors placed
-    in SRAM, MRAM or PSRAM, each tensor id once; TCM placements bypass the
-    data cache. The first entry naming a position decides it. An entry with
-    a tensor whose size or placement is not recorded is left out rather than
-    guessed.
+    in cached memory, each tensor id once; TCM placements bypass the data
+    cache. The first entry naming a position decides it. An entry with a
+    tensor whose id, size or a known memory is not recorded is left out
+    rather than guessed.
     """
     sizes: dict[int, int] = {}
     seen_positions: set[int] = set()
@@ -131,21 +133,21 @@ def manifest_cached_bytes(manifest: Sequence[Any]) -> dict[int, int]:
         ]
         if not all(_placed_size(tensor) for tensor in tensors):
             continue
-        cached = {t.get("id"): t["nbytes"] for t in tensors if t["memory"] in _CACHED_MEMORIES}
+        cached = {t["id"]: t["nbytes"] for t in tensors if t["memory"] in _CACHED_MEMORIES}
         sizes[idx] = sum(cached.values())
     return sizes
 
 
 def _placed_size(tensor: Any) -> bool:
-    """Whether a manifest tensor records a byte size and a memory."""
-    if not isinstance(tensor, Mapping):
+    """Whether a manifest tensor records an id, a byte size and a known memory."""
+    if not isinstance(tensor, Mapping) or tensor.get("id") is None:
         return False
     nbytes = tensor.get("nbytes")
     return (
         isinstance(nbytes, int)
         and not isinstance(nbytes, bool)
         and nbytes >= 0
-        and isinstance(tensor.get("memory"), str)
+        and tensor.get("memory") in _CACHED_MEMORIES | _UNCACHED_MEMORIES
     )
 
 
