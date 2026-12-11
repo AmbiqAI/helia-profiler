@@ -67,14 +67,16 @@ class Cell:
         return tuple(spans)
 
 
-def matrix() -> tuple[Cell, ...]:
+def matrix(dcache: str = "on") -> tuple[Cell, ...]:
+    """The price curves: per size, DMA in one to eight pieces and the core's own copy. With the data cache on the
+    copy is measured cold and warm; with it off there is one copy cell, of regime ``none``."""
+    copies = ("cold", "warm") if dcache == "on" else ("none",)
     grid = (
         cell
         for size in SIZES
         for cell in (
             *(Cell(size, pieces, "none") for pieces in range(1, 9)),
-            Cell(size, 0, "cold"),
-            Cell(size, 0, "warm"),
+            *(Cell(size, 0, regime) for regime in copies),
         )
     )
     return (*grid, *(Cell(size, pieces, "none") for size, pieces in BRACKETS))

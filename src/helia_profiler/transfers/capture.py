@@ -72,11 +72,10 @@ def measure_transfers(
         or config.engine.type != EngineType.HELIA_AOT
         or config.target.transport != "rtt"
         or config.power.enabled
-        or config.profiling.dcache != "on"
         or config.target.board not in {"apollo510_evb", "apollo510b_evb"}
     ):
         raise ConfigError(
-            "Transfer costs require an explicit Apollo510/510B probe, helia-aot, RTT, D-cache on and power capture disabled"
+            "Transfer costs require an explicit Apollo510/510B probe, helia-aot, RTT and power capture disabled"
         )
     bundle = output.parent / (output.name + ".runs") / uuid4().hex
     cfg = replace(
@@ -98,7 +97,8 @@ def measure_transfers(
     setup = _setup(run, str(bundle))
     if setup.pairing_digest is None:
         raise ValueError("Transfer capture lacks a calibration pairing digest")
-    curves = matrix()
+    cached = cfg.profiling.dcache == "on"
+    curves = matrix(cfg.profiling.dcache)
     rows, probe = read_rows(ctx.captured_pmu.raw_output, curves + geometry)
     held = ctx.run_metadata.conditions
     if (
@@ -149,7 +149,12 @@ def measure_transfers(
                 "observer_call_cycles_basis": "direct call to observer body; excludes interrupt entry and driver",
                 "source": "PSRAM constant arena",
                 "destination": "4096-aligned DTCM",
-                "source_cache": "invalidated before cold memcpy; primed by full source read before warm memcpy",
+                "dcache": cfg.profiling.dcache,
+                "source_cache": (
+                    "invalidated before cold memcpy; primed by full source read before warm memcpy"
+                    if cached
+                    else "data cache off: one memcpy cell per size, no preparation"
+                ),
                 **probe,
             },
         },
