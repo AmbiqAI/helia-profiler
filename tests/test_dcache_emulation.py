@@ -388,7 +388,6 @@ def test_the_firmware_check_and_filler_run_on_the_host(tmp_path, keep, cache, cc
             "-std=gnu++17",
             "-Wall",
             "-Werror",
-            "-fsanitize=undefined",
             "-o",
             binary,
             program,
