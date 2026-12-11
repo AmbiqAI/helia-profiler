@@ -64,6 +64,22 @@ def test_signed_whole_ticket_loss_and_failed_cells():
         read_rows([*lines[:2], *lines[1:]], cells)
 
 
+def test_with_the_data_cache_off_there_is_one_copy_cell_per_size_and_its_row_says_so():
+    cells = matrix("off")
+    assert len(cells) == 68 and cells[63:] == matrix()[70:]
+    assert [(c.size, c.regime) for c in cells if not c.pieces] == [(size, "none") for size in SIZES]
+    assert [c for c in cells if c.pieces] == [c for c in matrix() if c.pieces]
+    lines = [
+        START,
+        *(f"HPX_XFER_SAMPLE=0,{i},0,25,0,0,0,0,0,0,0,0" for i in range(REPETITIONS)),
+        "HPX_XFER_END=1",
+    ]
+    (row,), _ = read_rows(lines, (Cell(1024, 0, "none"),))
+    assert (row["engine"], row["cache"], row["cache_regime"]) == ("cpu", "off", "none")
+    (cached,), _ = read_rows(lines, (Cell(1024, 0, "cold"),))
+    assert (cached["cache"], cached["cache_regime"]) == ("on", "cold")
+
+
 @pytest.mark.parametrize("field", ["cold", "warm"])
 def test_sync_copy_has_no_async_cost(field):
     lines = [

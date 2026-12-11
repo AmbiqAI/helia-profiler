@@ -723,7 +723,7 @@ sessions, reflashes, boards or days.
 ## Measuring PSRAM copy costs
 
 Run `hpx transfers --config slow.yml -o transfers.json` with the slow
-calibration's board serial, clock, PSRAM weights, D-cache enabled, RTT
+calibration's board serial, clock, PSRAM weights, D-cache setting, RTT
 transport and power capture disabled. The copies go through a heliaAOT DMA
 provider, chosen in this order:
 
@@ -751,7 +751,9 @@ Match the transfer table to slow and fast operator calibrations by their
 non-null `capture.setup.pairing_digest`. `sizes` lists the grid sizes, 1 KiB
 to 64 KiB. For each grid size the table has a DMA row at one to eight pieces
 and records synchronous CPU copies twice, once after invalidation and once
-after reading the whole source. DMA rows identify the number of pieces in a
+after reading the whole source. With `profiling.dcache: off` there is one CPU
+row per size, `cache: "off"` and `cache_regime: "none"`, and
+`capture.method.dcache` says `off`. DMA rows identify the number of pieces in a
 single ticket. Five DMA-only rows follow the grid: 512 bytes in one piece,
 and 12, 20, 24 and 28 KiB in three, five, six and seven pieces, the largest
 size each of those piece counts covers in whole 4 KiB windows.

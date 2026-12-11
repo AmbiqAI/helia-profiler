@@ -1001,6 +1001,16 @@ def test_planning_failure_reaches_cli_without_becoming_a_skip(
     assert exc.value.code == exit_code
 
 
+def test_transfer_costs_are_configured_with_the_data_cache_off_but_not_under_power(tmp_path):
+    from helia_profiler.errors import ConfigError
+
+    settings = {"engine": {"type": "helia-aot"}, "profiling": {"transfer_costs": True}}
+    off = _make_ctx(tmp_path, {**settings, "profiling": {"transfer_costs": True, "dcache": "off"}})
+    assert off.config.profiling.dcache == "off" and off.config.profiling.transfer_costs
+    with pytest.raises(ConfigError, match="Apollo510/510B and power capture disabled"):
+        _make_ctx(tmp_path, {**settings, "power": {"enabled": True}})
+
+
 def test_transfer_cost_probe_accounts_for_dtcm_storage_and_alignment(tmp_path):
     from helia_profiler.results import MemoryPlan
     from helia_profiler.stages.plan_memory import _add_hpx_owned_consumers

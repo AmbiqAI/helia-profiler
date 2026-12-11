@@ -35,7 +35,7 @@ static __attribute__((noinline, noclone)) uint32_t cost_work(uint32_t loops, boo
 struct CostPiece { uint32_t ticket, src, dst, bytes; };
 struct CostCell { uint32_t bytes, pieces, cold; CostPiece parts[8]; };
 static const CostCell cost_cells[] = {
-{% for cell in transfer_cells() + (transfer_geometry | default(())) %}    { {{ cell.size }}, {{ cell.pieces }}, {{ 1 if cell.regime == "cold" else 0 }}, { {% if cell.pieces <= 8 %}{% for part in cell.descriptors %}{ {{ part | join(", ") }} }, {% endfor %}{% endif %} } },
+{% for cell in transfer_cells(dcache | default("on")) + (transfer_geometry | default(())) %}    { {{ cell.size }}, {{ cell.pieces }}, {{ 1 if cell.regime == "cold" else 0 }}, { {% if cell.pieces <= 8 %}{% for part in cell.descriptors %}{ {{ part | join(", ") }} }, {% endfor %}{% endif %} } },
 {% endfor %}};
 struct CostTimes {
     uint32_t issue, complete, wait, arrival, ready, loops, alone, active, memory_alone, memory_active, callbacks[8];

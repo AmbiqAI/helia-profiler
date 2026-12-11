@@ -152,7 +152,7 @@ def _row(
         destination="dtcm",
         engine="dma" if dma else "cpu",
         implementation="aot_nsx_psram" if dma else "memcpy",
-        cache="none" if dma else "on",
+        cache="none" if dma else "off" if cell.regime == "none" else "on",
         cache_regime=cell.regime,
         bytes=cell.size,
         status=status,
