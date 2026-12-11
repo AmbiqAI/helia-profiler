@@ -358,7 +358,8 @@ class FirmwareRenderContext:
             raise FirmwareError(
                 "profiling.dcache_emulate_kb needs a heliaAOT CPU module with per-layer "
                 "callbacks on a target with a recorded data-cache size.",
-                hint="Use module.schedule: table, or leave profiling.dcache_emulate_kb unset.",
+                hint="Use a CPU module with module.schedule: table on a built-in Apollo5 "
+                "board, or leave profiling.dcache_emulate_kb unset.",
             )
         if not artifacts.per_layer_profiling and config.profiling.stream_evidence:
             raise FirmwareError(

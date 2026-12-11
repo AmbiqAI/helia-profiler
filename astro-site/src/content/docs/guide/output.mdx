@@ -360,8 +360,8 @@ One row per layer, written from the merged per-layer table:
 | `op` | string | operator type; `DEPTHWISE_CONV_2D:1` on AOT carries the original index |
 | `source_index` | index | AOT only: the original operator index retained as provenance; compiled-graph costs join on execution position |
 | `kernel_calls` | `role=symbol` pairs | AOT only, when the installed `helia-aot` records them: the CORE entries the generated operator calls directly, `;`-separated and sorted by role. `run` calls execute inside the measured window; `init` calls run in the operator's initialisation before it; other keys name shared helpers. `none` when the compiler recorded no CORE call; empty when it recorded nothing for that operator. Interpreter engines select kernels at run time and have no column. A symbol linked into the image is not evidence that it ran |
-| `constant_bytes` | bytes | AOT only: the constant tensors the operator reads, from the compiler's operator manifest, each tensor once |
-| `exceeds_emulated_cache` | bool | under `profiling.dcache_emulate_kb` only: `True` when `constant_bytes` exceeds the emulated cache. The filler cannot shrink the cache inside an operator, so such a row's counts are a lower bound for the smaller cache |
+| `cached_bytes` | bytes | AOT only: the operator's input, output and local tensors placed in SRAM, MRAM or PSRAM, each tensor once, from the compiler's operator manifest; TCM placements bypass the data cache. Empty when the manifest does not record every tensor's size and memory |
+| `exceeds_emulated_cache` | bool | under `profiling.dcache_emulate_kb` only: `True` when `cached_bytes` exceeds the emulated cache. The filler cannot shrink the cache inside an operator, so such a row's counts are a lower bound for the smaller cache |
 | `<COUNTER>` columns | event counts | each requested counter, aggregated across iterations by `profiling.aggregation` |
 | `cycles` | cycles | the dedicated cycle counter |
 | `overflow` | bool | any counter of this layer saturated; its values are a lower bound |

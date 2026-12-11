@@ -141,7 +141,7 @@
 
 {% include "_dwt_init.j2" %}
 
-{% if window_timer == "stimer" or (sweep_evidence | default(false) and not power_only | default(false)) %}
+{% if window_timer == "stimer" or ((sweep_evidence | default(false) or dcache_emulate_bytes | default(0) > 0) and not power_only | default(false)) %}
 {% include "_stimer_init.j2" %}
 {% endif %}
 
@@ -334,7 +334,7 @@ int main(void) {
 {% include "_dcache_policy.j2" %}
     // Assumed clock; the STIMER probe measures it.
     hpx_printf("HPX_SYSTEM_CLOCK_HZ=%lu\n", (unsigned long)SystemCoreClock);
-{% if use_stimer_window and not power_only | default(false) %}
+{% if (use_stimer_window or dcache_emulate_bytes | default(0) > 0) and not power_only | default(false) %}
 {% include "_core_clock_probe.j2" %}
 {% endif %}
 {% if apollo3_burst %}

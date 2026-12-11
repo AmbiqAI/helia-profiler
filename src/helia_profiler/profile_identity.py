@@ -297,7 +297,11 @@ def _timing_clock(
     if ctx.soc is None:
         reason = Unknown("the run resolved no SoC")
         return reason, reason
-    if ctx.soc.capabilities.clock.clean_window_timer == "stimer":
+    # profiling.dcache_emulate_kb times the window with DWT on every family.
+    if (
+        ctx.soc.capabilities.clock.clean_window_timer == "stimer"
+        and ctx.config.profiling.dcache_emulate_kb is None
+    ):
         return "stimer", STIMER_HZ
     return "cpu", cpu_hz
 

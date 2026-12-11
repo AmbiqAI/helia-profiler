@@ -13,6 +13,7 @@ of the API contract.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -209,6 +210,10 @@ class FirmwareMeta:
         return value
 
 
+#: The data-cache policies a ``cache_regime`` can describe: on, or a smaller emulated cache.
+_CACHED_POLICY = re.compile(r"on|emulated:[1-9][0-9]*")
+
+
 @dataclass(frozen=True)
 class Conditions:
     """The board conditions a run's measurements refer to.
@@ -284,8 +289,13 @@ class Conditions:
         if not isinstance(weights_cache, str) or not isinstance(application_load, str):
             raise ValueError("conditions.weights_cache and application_load must be strings")
         regime = data.get("cache_regime")
-        if "cache_regime" in data and (regime not in ("cold", "warm") or weights_cache == "off"):
-            raise ValueError("conditions.cache_regime requires cold or warm and a data cache")
+        if "cache_regime" in data and (
+            regime not in ("cold", "warm") or not _CACHED_POLICY.fullmatch(weights_cache)
+        ):
+            raise ValueError(
+                "conditions.cache_regime requires cold or warm and weights_cache on or "
+                "emulated:<bytes>"
+            )
         return cls(
             cache_regime=regime,
             target=target,

@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 from .layer_attribution import (
     LayerAttribution,
     LayerAttributor,
-    manifest_constant_bytes,
+    manifest_cached_bytes,
     manifest_kernel_calls,
     manifest_source_map,
     source_index_from_op,
@@ -59,7 +59,7 @@ __all__ = [
     "aot_softmax_verdict",
     "is_aot_available",
     "is_available",
-    "manifest_constant_bytes",
+    "manifest_cached_bytes",
     "manifest_kernel_calls",
     "manifest_source_map",
     "scan_softmax_scaling",

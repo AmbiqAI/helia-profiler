@@ -28,11 +28,12 @@ def test_paired_tcm_placement_reaches_the_config(tmp_path):
     _validate(config, tcm.fixture)
 
 
-def test_fixture_refuses_an_unimplemented_cache_policy(tmp_path):
+@pytest.mark.parametrize("policy", [{"dcache": "off"}, {"dcache_emulate_kb": 32}])
+def test_fixture_refuses_an_unimplemented_cache_policy(tmp_path, policy):
     fixture = typed(tmp_path)
-    config = config_for(tmp_path, fixture)
-    config = replace(config, profiling=replace(config.profiling, dcache="off"))
-    with pytest.raises(ConfigError, match="Fixed fixture.*dcache=off"):
+    config = config_for(tmp_path, fixture, EngineType.HELIA_AOT)
+    config = replace(config, profiling=replace(config.profiling, **policy))
+    with pytest.raises(ConfigError, match="Fixed fixture.*dcache=off.*dcache_emulate_kb"):
         _validate(config, fixture)
 
 

@@ -769,6 +769,10 @@ _PREDICATES = {
     "dcache == off and not power_only": lambda v: v.get("dcache", "on") == "off" and not _power(v),
     "dcache_emulate_bytes and not power_only": lambda v: bool(v.get("dcache_emulate_bytes"))
     and not _power(v),
+    "(use_stimer_window or dcache_emulate_bytes) and not power_only": lambda v: bool(
+        v["use_stimer_window"] or v.get("dcache_emulate_bytes")
+    )
+    and not _power(v),
     "not power_only": lambda v: not _power(v),
     "not power_only and transport != usb_cdc": (
         lambda v: not _power(v) and v["transport"] != "usb_cdc"
@@ -941,7 +945,7 @@ _UNFLIPPABLE_PAIRS: dict[tuple[str, str], str] = {
         "Same template as litert, which carries the trace renders on both the "
         "DWT and STIMER window bodies."
     ),
-    ("use_stimer_window and not power_only", "executorch"): (
+    ("(use_stimer_window or dcache_emulate_bytes) and not power_only", "executorch"): (
         "ExecuTorch is Apollo5 only, where the clean window is always "
         "STIMER, and it has no power binary; the gate is never false for it."
     ),

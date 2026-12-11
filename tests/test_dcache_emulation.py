@@ -2,6 +2,7 @@
 
 import csv
 import json
+import subprocess
 from dataclasses import replace
 from pathlib import Path
 
@@ -10,19 +11,32 @@ import pytest
 
 from helia_profiler.capture.parser import parse_firmware_output
 from helia_profiler.config import ProfilingConfig, load_config
-from helia_profiler.engines.base import HeliaAotArtifacts
+from helia_profiler.engines import EngineType
+from helia_profiler.engines.base import ArenaRegion, HeliaAotArtifacts
 from helia_profiler.errors import CaptureError, ConfigError, FirmwareError
 from helia_profiler.firmware.context import FirmwareRenderContext
-from helia_profiler.modelcost import LayerAttributor, manifest_constant_bytes
+from helia_profiler.lifecycle import InstanceBoundary
+from helia_profiler.modelcost import LayerAttribution, LayerAttributor, manifest_cached_bytes
 from helia_profiler.pipeline import PipelineContext
-from helia_profiler.report.csv_writer import _write_csv
+from helia_profiler.placement import ArenaRole, Placement
+from helia_profiler.profile_identity import _timing_clock
+from helia_profiler.report.conditions import run_conditions
+from helia_profiler.report.csv_writer import _layer_to_flat_dict, _write_csv
 from helia_profiler.report.summary import _DEVICE_TIMING_FIELDS
-from helia_profiler.results import DeploymentRecord, FirmwareMeta, LayerResult, PmuResult
+from helia_profiler.results import (
+    DeploymentRecord,
+    FirmwareMeta,
+    LayerResult,
+    MemoryPlan,
+    PmuResult,
+)
 from helia_profiler.results.models import Conditions
+from helia_profiler.results.run_summary import LatencySection
+from helia_profiler.stages.plan_memory import _add_hpx_owned_consumers
 from helia_profiler.stages.resolve_platform import ResolvePlatformStage
 from tests.contracts.conftest import make_pmu_ctx
 from tests.contracts.test_firmware_render_snapshots import _render
-from tests.pipeline_context_helpers import set_profile_firmware
+from tests.pipeline_context_helpers import set_profile_firmware, set_profile_result
 
 _DATA = Path(__file__).parents[1] / "src/helia_profiler/data"
 _EMULATED = {
@@ -230,47 +244,199 @@ def test_conditions_keep_the_regime_under_emulation_and_the_schemas_accept_it():
 
 
 def _manifest():
-    def tensor(tid, kind, nbytes):
-        return {"id": tid, "kind": kind, "nbytes": nbytes}
+    def tensor(tid, memory, nbytes):
+        return {"id": tid, "kind": "constant", "nbytes": nbytes, "memory": memory}
 
     return [
-        {"idx": 0, "id": 0, "inputs": [tensor(1, "input", 64), tensor(2, "constant", 19200)]},
+        {"idx": 0, "id": 0, "inputs": [tensor(1, "dtcm", 64), tensor(2, "mram", 19200)]},
         {
             "idx": 1,
             "id": 1,
-            "inputs": [tensor(3, "scratch", 64), tensor(4, "constant", 36864)],
-            "local_tensors": [tensor(5, "constant", 768), tensor(4, "constant", 36864)],
+            "inputs": [tensor(3, "sram", 64), tensor(4, "mram", 36864)],
+            "outputs": [tensor(8, "dtcm", 4096)],
+            "local_tensors": [tensor(5, "psram", 768), tensor(4, "mram", 36864)],
         },
-        {"idx": 2, "id": 2, "inputs": [tensor(6, "scratch", 64)]},
-        {"idx": 3, "id": 3, "inputs": [tensor(7, "constant", "many")]},
+        {"idx": 2, "id": 2, "inputs": [tensor(6, "dtcm", 40000), tensor(9, "itcm", 512)]},
+        {"idx": 3, "id": 3, "inputs": [tensor(7, "mram", "many")]},
+        {"idx": 4, "id": 4, "inputs": [{"id": 10, "nbytes": 64}]},
     ]
 
 
-def test_constant_bytes_sum_each_constant_once_and_skip_malformed_entries():
-    assert manifest_constant_bytes(_manifest()) == {0: 19200, 1: 37632, 2: 0}
-    assert LayerAttributor(None, _manifest()).attribute(1, "CONV_2D:1").constant_bytes == 37632
+def test_cached_bytes_count_each_cached_tensor_once_and_skip_unrecorded_entries():
+    assert manifest_cached_bytes(_manifest()) == {0: 19200, 1: 37696, 2: 0}
+    assert LayerAttributor(None, _manifest()).attribute(1, "CONV_2D:1").cached_bytes == 37696
 
 
 def _pmu(dcache):
     layers = [
         LayerResult(id=i, op=f"CONV_2D:{i}", counters={"ARM_PMU_CPU_CYCLES": 10}, cycles=10)
-        for i in range(4)
+        for i in range(5)
     ]
     return PmuResult(meta=FirmwareMeta(dcache=dcache), layers=layers)
 
 
-def test_csv_flags_each_operator_whose_constants_exceed_the_emulated_cache(tmp_path, caplog):
+def test_csv_flags_each_operator_whose_cached_bytes_exceed_the_emulated_cache(tmp_path, caplog):
     path = _write_csv(_pmu("emulated:32768"), tmp_path, aot_op_manifest=_manifest())
     rows = list(csv.DictReader(path.open()))
-    assert [r["constant_bytes"] for r in rows] == ["19200", "37632", "0", ""]
-    assert [r["exceeds_emulated_cache"] for r in rows] == ["False", "True", "False", ""]
-    assert "CONV_2D:1" in caplog.text
+    assert [r["cached_bytes"] for r in rows] == ["19200", "37696", "0", "", ""]
+    assert [r["exceeds_emulated_cache"] for r in rows] == ["False", "True", "False", "", ""]
+    assert "CONV_2D:1" in caplog.text and "CONV_2D:2" not in caplog.text
     plain = _write_csv(_pmu("on"), tmp_path, aot_op_manifest=_manifest())
     header = next(csv.reader(plain.open()))
-    assert "constant_bytes" in header and "exceeds_emulated_cache" not in header
+    assert "cached_bytes" in header and "exceeds_emulated_cache" not in header
 
 
-def test_summary_reports_the_filler_cycles_taken_out():
+def test_summary_latency_carries_the_filler_cycles():
+    latency = {"device_clean_filler_cycles": 4100, "device_profiled_filler_cycles": 820}
+    section = LatencySection.from_dict(latency)
+    assert section.device_clean_filler_cycles == 4100
+    assert section.to_dict() == latency
     assert {"clean_filler_cycles", "profiled_filler_cycles"} <= set(_DEVICE_TIMING_FIELDS)
-    meta = replace(FirmwareMeta(), clean_filler_cycles=1, profiled_filler_cycles=2)
-    assert all(getattr(meta, name) is not None for name in _DEVICE_TIMING_FIELDS[-2:])
+
+
+@pytest.mark.parametrize("cache", ["emulated:0", "OFF", "emulated:", "off"])
+def test_a_regime_needs_a_cache_the_reader_and_schemas_agree_on(cache):
+    data = {"target": "apollo510", "weights_cache": cache, "cache_regime": "warm"}
+    with pytest.raises(ValueError, match="cache_regime"):
+        Conditions.from_dict(data)
+    schema = json.loads((_DATA / "run_summary.schema.v1.json").read_text())
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**data, "weights_memory": "mram"}, schema["properties"]["conditions"])
+
+
+def test_the_memory_plan_books_the_filler_in_shared_sram(tmp_path):
+    plan = _add_hpx_owned_consumers(MemoryPlan(engine=EngineType.HELIA_AOT), _aot_ctx(tmp_path))
+    filler = [c for r in plan.regions for c in r.consumers if c.name == "dcache_filler"]
+    assert [(c.size, c.symbol) for c in filler] == [(32768, "g_hpx_dcache_filler")]
+    plain = _add_hpx_owned_consumers(
+        MemoryPlan(engine=EngineType.HELIA_AOT), _aot_ctx(tmp_path, emulate_kb=None)
+    )
+    assert not [c for r in plain.regions for c in r.consumers if c.name == "dcache_filler"]
+
+
+def test_the_identity_names_the_cycle_counter_as_the_emulated_window_clock(tmp_path):
+    assert _timing_clock(_aot_ctx(tmp_path, emulate_kb=None), InstanceBoundary.BOOT)[0] == "stimer"
+    assert _timing_clock(_aot_ctx(tmp_path), InstanceBoundary.BOOT)[0] == "cpu"
+
+
+def test_the_emulated_render_keeps_the_core_clock_probe():
+    source = _render("apollo510", "rtt", "helia-aot", overrides=_EMULATED)
+    assert "HPX_MEASURED_CLOCK_HZ=" in source
+    assert "static inline uint32_t hpx_stimer_init(void)" in source
+
+
+_HOST_HARNESS = """
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#define NSX_MEM_SRAM_BSS
+struct { volatile uint32_t CSSELR; volatile uint32_t CCSIDR; } g_scb;
+#define SCB (&g_scb)
+struct { volatile uint32_t CYCCNT; } g_dwt;
+#define DWT (&g_dwt)
+static inline void __ISB(void) {}
+// Each barrier advances the stub cycle counter, so a fill costs 7 cycles.
+static inline void __DSB(void) { g_dwt.CYCCNT += 7U; }
+%s
+int main(int argc, char **argv) {
+    (void)argc;
+    g_scb.CCSIDR = (uint32_t)strtoul(argv[1], nullptr, 0);
+    const uint32_t check = hpx_dcache_emulation_check();
+    hpx_dcache_fill();
+    hpx_dcache_fill();
+    printf("%%lu %%lu %%llu\\n", (unsigned long)check, (unsigned long)g_hpx_dcache_line,
+           (unsigned long long)g_hpx_dcache_filler_cycles);
+    return 0;
+}
+"""
+#: CCSIDR of the Apollo510 (64 KiB, 4 ways of 16 KiB, 32-byte lines) and Apollo330P (32 KiB).
+_AP510_CCSIDR = 0xF03FE019
+_AP330_CCSIDR = 0xF01FE019
+
+
+@pytest.mark.parametrize(
+    "keep,cache,ccsidr,accepted",
+    [
+        (32768, 65536, _AP510_CCSIDR, True),
+        (49152, 65536, _AP510_CCSIDR, True),
+        (16384, 65536, _AP510_CCSIDR, True),
+        (40960, 65536, _AP510_CCSIDR, False),  # leaves part of a way
+        (16384, 65536, _AP330_CCSIDR, False),  # not the catalog's cache
+        (16384, 32768, _AP330_CCSIDR, True),
+        (16384, 65536, 0, False),
+    ],
+)
+def test_the_firmware_check_and_filler_run_on_the_host(tmp_path, keep, cache, ccsidr, accepted):
+    from tests.contracts.test_render_compile import _gnu_gxx
+
+    overrides = {**_EMULATED, "dcache_emulate_bytes": keep, "dcache_bytes": cache}
+    source = _render("apollo510", "rtt", "helia-aot", overrides=overrides)
+    block = source[
+        source.index("static constexpr uint32_t kHpxDcacheBytes") : source.index(
+            "static int g_num_layers"
+        )
+    ]
+    assert f"kHpxDcacheFillerBytes = {cache - keep}U;" in block
+    program = tmp_path / "filler.cc"
+    program.write_text(_HOST_HARNESS % block)
+    binary = tmp_path / "filler"
+    build = subprocess.run(
+        [
+            _gnu_gxx(),
+            "-std=gnu++17",
+            "-Wall",
+            "-Werror",
+            "-fsanitize=undefined",
+            "-o",
+            binary,
+            program,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert build.returncode == 0, build.stderr
+    check, line, cycles = subprocess.run(
+        [binary, hex(ccsidr)], capture_output=True, text=True, check=True
+    ).stdout.split()
+    assert (check == "0") is accepted
+    if accepted:
+        assert line == "32"
+    else:
+        assert int(check) == (ccsidr or 1)
+    assert cycles == "14"
+
+
+@pytest.mark.parametrize("cached,exceeds", [(32767, False), (32768, False), (32769, True)])
+def test_an_operator_that_exactly_fills_the_emulated_cache_is_represented(cached, exceeds):
+    layer = LayerResult(id=0, op="CONV_2D:0", counters={}, cycles=1)
+    attribution = LayerAttribution(source_index=0, explicit=True, cached_bytes=cached)
+    row = _layer_to_flat_dict(layer, attribution, emulated_cache_bytes=32768)
+    assert row["exceeds_emulated_cache"] is exceeds
+
+
+@pytest.mark.parametrize("stream_evidence,regime", [(False, "warm"), (True, "cold")])
+def test_the_run_conditions_keep_the_regime_under_emulation(tmp_path, stream_evidence, regime):
+    ctx = _aot_ctx(tmp_path)
+    ctx.config = replace(
+        ctx.config, profiling=replace(ctx.config.profiling, stream_evidence=stream_evidence)
+    )
+    artifacts = ctx.engine_artifacts
+    assert isinstance(artifacts, HeliaAotArtifacts)
+    ctx.engine_artifacts = replace(
+        artifacts,
+        aot_allocate_arenas=False,
+        aot_arena_regions=[
+            ArenaRegion(
+                region_id=0,
+                name="constants",
+                size=64,
+                alignment=16,
+                role=ArenaRole.CONSTANT,
+                memory="MRAM",
+                placement=Placement.MRAM,
+            )
+        ],
+    )
+    set_profile_result(ctx, PmuResult(meta=FirmwareMeta(dcache="emulated:32768")))
+    conditions = run_conditions(ctx)
+    assert (conditions.weights_cache, conditions.cache_regime) == ("emulated:32768", regime)

@@ -448,7 +448,7 @@ static void hpx_aot_check_runs(void) {
 hpx_aot_check_runs();{% endblock %}
 
 {% block engine_window_prologue %}
-{% if per_layer_profiling %}
+{% if per_layer_profiling and not dcache_emulate_bytes | default(0) > 0 %}
         // model_operator_cb() is a no-op during this window (guarded by
         // g_profiler_enabled), but the AOT runtime still dispatches it via
         // an indirect call for every operator start/finish
@@ -456,7 +456,8 @@ hpx_aot_check_runs();{% endblock %}
         // calling it) -- AutoDeploy's power binary has no callback at all.
         // Drop to nullptr for the measured window; restored right after.
 {% endif %}{% if dcache_emulate_bytes | default(0) > 0 %}        // profiling.dcache_emulate_kb: the callback stays for the filler; the
-        // window takes the filler's cycles out of each run.
+        // window takes the filler's cycles, not the callback's dispatch, out
+        // of each run.
         {{ aot_prefix }}_model_ctx.callback = model_operator_cb;
 {%- else %}        {{ aot_prefix }}_model_ctx.callback = nullptr;
 {%- endif %}
