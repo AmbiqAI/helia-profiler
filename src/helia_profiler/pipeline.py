@@ -286,7 +286,8 @@ class PipelineContext:
             expected_cache = "off"
         if (reported or "on") != expected_cache:
             raise CaptureError(
-                "Firmware data-cache mode does not match profiling.dcache.",
+                "Firmware data-cache mode does not match profiling.dcache or "
+                "profiling.dcache_emulate_kb.",
                 hint="Rebuild and flash the profile firmware with the requested cache setting.",
             )
         self.profile_run = replace(self.profile_run, result=result)

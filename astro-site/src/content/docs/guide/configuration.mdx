@@ -348,16 +348,16 @@ size splits a way.
   `profiling.stream_evidence` gives the cold regime.
 - **Limit.** The filler acts between operators. Inside one operator the model
   still has the whole cache, so an operator whose cached tensors exceed the
-  emulated size misses less than it would on the smaller cache. On a bench
-  ResNet layer with 37 KB of constants, emulated 32 KiB gave about a fifth of
-  the misses of a real 32 KiB cache. Every heliaAOT row of
+  emulated size misses less than it would on the smaller cache, by a large
+  factor in the bench comparison of
+  [#743](https://github.com/AmbiqAI/helia-profiler/issues/743). Every heliaAOT row of
   `profile_results.csv` carries `cached_bytes`, the bytes of the operator's
   tensors in SRAM, MRAM or PSRAM (TCM bypasses the cache), and an emulated
   run adds `exceeds_emulated_cache`: treat a `True` row as a lower bound. An
   empty `cached_bytes` means the compiler did not record every tensor's id,
-  size and memory; that row is not flagged either way. The
-  filler assumes the cache replaces lines close to least recently used; the
-  bench check against a real 32 KiB cache is the evidence for that.
+  size and memory; that row is not flagged either way. The filler assumes
+  the cache replaces lines close to least recently used; the same comparison
+  against a real 32 KiB cache is the evidence for that.
 - **Scope.** heliaAOT CPU modules with per-layer callbacks on built-in boards
   with a catalog cache size. Refused with power capture, the `busy_loop`
   probe, `profiling.dcache: "off"`, `sweep_evidence`, transfer diagnostics,

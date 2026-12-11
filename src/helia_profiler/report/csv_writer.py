@@ -69,7 +69,7 @@ def _layer_to_flat_dict(
     return row
 
 
-def emulated_cache_bytes(dcache: str | None) -> int | None:
+def emulated_cache_size(dcache: str | None) -> int | None:
     """The bytes an ``emulated:<bytes>`` data-cache policy left to the model."""
     if dcache is None or not dcache.startswith("emulated:"):
         return None
@@ -94,7 +94,7 @@ def _write_csv(
     out_path = output_dir / "profile_results.csv"
     total_cycles = total_layer_cycles(layers)
     attributor = LayerAttributor(analysis, aot_op_manifest)
-    emulated = emulated_cache_bytes(pmu.meta.dcache)
+    emulated = emulated_cache_size(pmu.meta.dcache)
     rows = [
         _layer_to_flat_dict(
             layer,
