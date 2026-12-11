@@ -56,6 +56,15 @@ release pull requests from Conventional Commits.
   capture taken while it was still settling says so.
 
 
+## [0.6.7](https://github.com/AmbiqAI/helia-profiler/compare/v0.6.6...v0.6.7) (2026-12-11)
+
+
+### Features
+
+* **capture:** measure MRAM constants cold under stream evidence ([#742](https://github.com/AmbiqAI/helia-profiler/issues/742)) ([f460353](https://github.com/AmbiqAI/helia-profiler/commit/f460353c135e47e96852a9bf78989699eb085daa)), closes [#723](https://github.com/AmbiqAI/helia-profiler/issues/723)
+* **sweep:** state the spread of the timed runs in a sweep measurement ([#740](https://github.com/AmbiqAI/helia-profiler/issues/740)) ([2638e2d](https://github.com/AmbiqAI/helia-profiler/commit/2638e2dfe985453137e48491acf6f093e5c0af7e)), closes [#724](https://github.com/AmbiqAI/helia-profiler/issues/724)
+* **transfers:** measure transfer costs with the data cache off ([#747](https://github.com/AmbiqAI/helia-profiler/issues/747)) ([f3a1db1](https://github.com/AmbiqAI/helia-profiler/commit/f3a1db15ffb50bc798f2b4ea338a3761be4b79de)), closes [#746](https://github.com/AmbiqAI/helia-profiler/issues/746)
+
 ## [0.6.6](https://github.com/AmbiqAI/helia-profiler/compare/v0.6.5...v0.6.6) (2026-12-05)
 
 
