@@ -636,7 +636,7 @@ Build toolchain versions (populated by stage 4).
 
 **API tier:** `experimental`
 
-Source: `src/helia_profiler/results/models.py:357`
+Source: `src/helia_profiler/results/models.py:366`
 
 ### helia_profiler.ToolchainInfo.compiler
 
@@ -646,7 +646,7 @@ Source: `src/helia_profiler/results/models.py:357`
 compiler: str = ''
 ```
 
-Source: `src/helia_profiler/results/models.py:361`
+Source: `src/helia_profiler/results/models.py:370`
 
 ### helia_profiler.ToolchainInfo.compiler_version
 
@@ -656,7 +656,7 @@ Source: `src/helia_profiler/results/models.py:361`
 compiler_version: str = ''
 ```
 
-Source: `src/helia_profiler/results/models.py:362`
+Source: `src/helia_profiler/results/models.py:371`
 
 ### helia_profiler.ToolchainInfo.cmake_version
 
@@ -666,7 +666,7 @@ Source: `src/helia_profiler/results/models.py:362`
 cmake_version: str = ''
 ```
 
-Source: `src/helia_profiler/results/models.py:363`
+Source: `src/helia_profiler/results/models.py:372`
 
 ## helia_profiler.MemoryPlan
 
@@ -692,7 +692,7 @@ the firmware template generator for placement macros / linker hints.
 
 **API tier:** `experimental`
 
-Source: `src/helia_profiler/results/models.py:559`
+Source: `src/helia_profiler/results/models.py:568`
 
 ### helia_profiler.MemoryPlan.engine
 
@@ -702,7 +702,7 @@ Source: `src/helia_profiler/results/models.py:559`
 engine: EngineType
 ```
 
-Source: `src/helia_profiler/results/models.py:569`
+Source: `src/helia_profiler/results/models.py:578`
 
 ### helia_profiler.MemoryPlan.regions
 
@@ -712,7 +712,7 @@ Source: `src/helia_profiler/results/models.py:569`
 regions: tuple[MemoryRegionUsage, ...] = ()
 ```
 
-Source: `src/helia_profiler/results/models.py:570`
+Source: `src/helia_profiler/results/models.py:579`
 
 ### helia_profiler.MemoryPlan.model_weight_bytes
 
@@ -722,7 +722,7 @@ Source: `src/helia_profiler/results/models.py:570`
 model_weight_bytes: int = 0
 ```
 
-Source: `src/helia_profiler/results/models.py:572`
+Source: `src/helia_profiler/results/models.py:581`
 
 ### helia_profiler.MemoryPlan.has_overflow
 
@@ -732,7 +732,7 @@ Source: `src/helia_profiler/results/models.py:572`
 has_overflow: bool = False
 ```
 
-Source: `src/helia_profiler/results/models.py:576`
+Source: `src/helia_profiler/results/models.py:585`
 
 ### helia_profiler.MemoryPlan.region
 
@@ -742,4 +742,4 @@ Source: `src/helia_profiler/results/models.py:576`
 region(name: str | MemoryRegion) -> MemoryRegionUsage | None
 ```
 
-Source: `src/helia_profiler/results/models.py:582`
+Source: `src/helia_profiler/results/models.py:591`

@@ -57,6 +57,46 @@ static uint32_t g_op_start_cyccnt = 0;
 NSX_MEM_SRAM_BSS static HpxLayerRecord g_layers[kMaxLayers];
 {% else %}
 static HpxLayerRecord g_layers[kMaxLayers];
+{% endif %}{% if dcache_emulate_bytes | default(0) > 0 %}
+
+// profiling.dcache_emulate_kb: before each operator, outside its PMU bracket,
+// read one word per line of a filler that occupies every cache way but the
+// model's share, so each operator starts with dcache_emulate_bytes of cache.
+static constexpr uint32_t kHpxDcacheBytes = {{ dcache_bytes }}U;
+static constexpr uint32_t kHpxDcacheFillerBytes = {{ dcache_bytes - dcache_emulate_bytes }}U;
+// Shared SRAM is cacheable; TCM is not.
+NSX_MEM_SRAM_BSS __attribute__((aligned(32))) static uint8_t g_hpx_dcache_filler[kHpxDcacheFillerBytes];
+static uint32_t g_hpx_dcache_line = 32U;
+static uint64_t g_hpx_dcache_filler_cycles = 0U;
+
+// 0 when CCSIDR describes the recorded cache and the filler is whole ways;
+// otherwise CCSIDR (1 if it reads 0).
+static uint32_t hpx_dcache_emulation_check(void) {
+    SCB->CSSELR = 0U;  // level 1 data cache
+    __DSB();
+    __ISB();
+    const uint32_t ccsidr = SCB->CCSIDR;
+    const uint32_t line = 1U << ((ccsidr & 7U) + 4U);
+    const uint32_t ways = ((ccsidr >> 3) & 0x3FFU) + 1U;
+    const uint32_t sets = ((ccsidr >> 13) & 0x7FFFU) + 1U;
+    if (line * ways * sets != kHpxDcacheBytes || kHpxDcacheFillerBytes % (line * sets) != 0U) {
+        return ccsidr != 0U ? ccsidr : 1U;
+    }
+    g_hpx_dcache_line = line;
+    return 0U;
+}
+
+static inline void hpx_dcache_fill(void) {
+    const uint32_t t0 = DWT->CYCCNT;
+    volatile const uint32_t *words = (volatile const uint32_t *)g_hpx_dcache_filler;
+    uint32_t sum = 0U;
+    for (uint32_t offset = 0U; offset < kHpxDcacheFillerBytes; offset += g_hpx_dcache_line) {
+        sum += words[offset / 4U];
+    }
+    (void)sum;
+    __DSB();
+    g_hpx_dcache_filler_cycles += (uint32_t)(DWT->CYCCNT - t0);
+}
 {% endif %}
 static int g_num_layers = 0;
 static bool g_layer_capacity_exceeded = false;
@@ -184,7 +224,11 @@ static void model_operator_cb(
 ) {
     (void)op;
     (void)status;
-    (void)user_data;
+    (void)user_data;{% if dcache_emulate_bytes | default(0) > 0 %}
+    // Every run fills, the clean window and warm-ups included.
+    if (state == {{ aot_prefix }}_op_state_run_started) {
+        hpx_dcache_fill();
+    }{% endif %}
 
     if (!g_profiler_enabled) return;
 {% if not power_only | default(false) %}

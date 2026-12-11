@@ -10,6 +10,7 @@ from .model_analysis import LayerOps, ModelAnalysis
 __all__ = [
     "LayerAttribution",
     "LayerAttributor",
+    "manifest_constant_bytes",
     "manifest_kernel_calls",
     "manifest_source_map",
     "source_index_from_op",
@@ -49,6 +50,9 @@ class LayerAttribution:
     #: role: ``()`` for an operator that calls none, ``None`` when unrecorded or
     #: when the run has no compiler record. Not analysis: a compiler fact.
     kernel_calls: tuple[tuple[str, str], ...] | None = None
+    #: Bytes of constant tensors the operator reads, from the compiler's
+    #: operator manifest; ``None`` without one.
+    constant_bytes: int | None = None
 
 
 def manifest_source_map(manifest: Sequence[Any]) -> dict[int, int]:
@@ -98,6 +102,37 @@ def manifest_kernel_calls(manifest: Sequence[Any]) -> dict[int, tuple[tuple[str,
     return calls
 
 
+def manifest_constant_bytes(manifest: Sequence[Any]) -> dict[int, int]:
+    """Execution position -> bytes of the constant tensors the operator reads.
+
+    Sums ``nbytes`` over the entry's inputs and local tensors whose ``kind``
+    is ``constant``, each tensor id once. The first entry naming a position
+    decides it; an entry with a malformed tensor record is left out.
+    """
+    sizes: dict[int, int] = {}
+    for entry in manifest:
+        if not isinstance(entry, Mapping):
+            continue
+        idx = entry.get("idx")
+        if isinstance(idx, bool) or not isinstance(idx, int) or idx in sizes:
+            continue
+        tensors = [
+            *(entry.get("inputs") or ()),
+            *(entry.get("local_tensors") or ()),
+        ]
+        seen: dict[Any, int] = {}
+        for tensor in tensors:
+            if not isinstance(tensor, Mapping) or tensor.get("kind") != "constant":
+                continue
+            nbytes = tensor.get("nbytes")
+            if isinstance(nbytes, bool) or not isinstance(nbytes, int) or nbytes < 0:
+                break
+            seen.setdefault(tensor.get("id"), nbytes)
+        else:
+            sizes[idx] = sum(seen.values())
+    return sizes
+
+
 def _analysis_by_source(analysis: ModelAnalysis) -> dict[int, LayerOps]:
     """Analysis layers keyed by original tflite index.
 
@@ -131,6 +166,9 @@ class LayerAttributor:
         )
         self._kernel_calls = (
             manifest_kernel_calls(aot_op_manifest) if aot_op_manifest is not None else {}
+        )
+        self._constant_bytes = (
+            manifest_constant_bytes(aot_op_manifest) if aot_op_manifest is not None else {}
         )
 
     def attribute(
@@ -170,4 +208,5 @@ class LayerAttributor:
             macs=found.macs if found is not None else None,
             ops=found.ops if found is not None else None,
             kernel_calls=self._kernel_calls.get(position) if position is not None else None,
+            constant_bytes=(self._constant_bytes.get(position) if position is not None else None),
         )

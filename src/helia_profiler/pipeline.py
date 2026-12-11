@@ -274,9 +274,10 @@ class PipelineContext:
                 hint="Rebuild and flash the profile firmware for this module schedule.",
             )
         reported = result.meta.dcache
-        if reported not in (None, "on", "off"):
-            raise CaptureError(f"Invalid firmware data-cache mode: {reported!r}")
-        expected_cache = self.config.profiling.dcache
+        emulate_kb = self.config.profiling.dcache_emulate_kb
+        expected_cache = (
+            f"emulated:{emulate_kb * 1024}" if emulate_kb else self.config.profiling.dcache
+        )
         if (
             self.config.profiling.sweep_evidence
             and self.soc

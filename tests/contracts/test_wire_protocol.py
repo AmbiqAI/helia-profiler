@@ -248,6 +248,15 @@ _MRAM_BLOB_REGION = {**_PSRAM_BLOB_REGION, "region_id": 4, "placement": "mram", 
 _PSRAM_REGION = {**_PSRAM_BLOB_REGION, "region_id": 3, "blob_filename": None, "role": "scratch"}
 
 
+#: Render inputs of a 32 KiB emulation on the Apollo510's 64 KiB cache.
+_EMULATED_DCACHE = {
+    "dcache_emulate_bytes": 32768,
+    "dcache_bytes": 65536,
+    "clean_window_timer": "dwt",
+    "gate_debug_domain_in_window": False,
+}
+
+
 class _Render:
     """One rendered firmware app plus the render inputs its gates read."""
 
@@ -358,6 +367,16 @@ def _matrix() -> list[_Render]:
         )
         for engine in _POWER_ENGINES
     ]
+    # profiling.dcache_emulate_kb, as FirmwareRenderContext resolves it.
+    renders.append(
+        _Render(
+            "apollo510|rtt|helia-aot|dcache-emulated",
+            "apollo510",
+            "rtt",
+            "helia-aot",
+            overrides=_EMULATED_DCACHE,
+        )
+    )
     renders += [
         _Render(
             "apollo510|rtt|executorch|no-dcache",
@@ -748,6 +767,8 @@ _PREDICATES = {
     )
     and not _power(v),
     "dcache == off and not power_only": lambda v: v.get("dcache", "on") == "off" and not _power(v),
+    "dcache_emulate_bytes and not power_only": lambda v: bool(v.get("dcache_emulate_bytes"))
+    and not _power(v),
     "not power_only": lambda v: not _power(v),
     "not power_only and transport != usb_cdc": (
         lambda v: not _power(v) and v["transport"] != "usb_cdc"
@@ -1140,6 +1161,7 @@ def test_error_code_catalogue():
         "missing_ops",
         "alloc_tensors_failed",
         "dcache_config",
+        "dcache_emulation",
         "psram_init_failed",
         "psram_info_failed",
         "bind_arena_failed",

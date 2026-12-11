@@ -8,8 +8,8 @@
   },
   "counts": {
     "classes": 15,
-    "declaredFields": 118,
-    "schemaProperties": 118,
+    "declaredFields": 119,
+    "schemaProperties": 119,
     "enums": 5,
     "unreachableFromRoot": [
       "MonitorBoardPreset"
@@ -493,7 +493,7 @@
           "name": "profiling",
           "pythonType": "ProfilingConfig",
           "required": false,
-          "default": "ProfilingConfig(pmu_counters={'cpu': 'default'}, per_layer=True, iterations=100, warmup=5, window_mode=<WindowMode.AUTO: 'auto'>, window_target_ms=1000, window_min=10, window_max=500000, clean_window_probe=<CleanWindowProbe.INFER: 'infer'>, clean_window_trace=False, force_shared_sram=False, aggregation=<Aggregation.MEDIAN: 'median'>, input_fill=<InputFill.ZERO: 'zero'>, transfer_timeout_probe=False, stream_evidence=False, transfer_costs=False, transfer_provider_plan=None, sweep_evidence=False, transfer_diagnostics='off', transfer_diagnostic_iterations=1, transfer_trace_max_pieces=256, extreme_mode=False, dcache='on')",
+          "default": "ProfilingConfig(pmu_counters={'cpu': 'default'}, per_layer=True, iterations=100, warmup=5, window_mode=<WindowMode.AUTO: 'auto'>, window_target_ms=1000, window_min=10, window_max=500000, clean_window_probe=<CleanWindowProbe.INFER: 'infer'>, clean_window_trace=False, force_shared_sram=False, aggregation=<Aggregation.MEDIAN: 'median'>, input_fill=<InputFill.ZERO: 'zero'>, transfer_timeout_probe=False, stream_evidence=False, transfer_costs=False, transfer_provider_plan=None, sweep_evidence=False, transfer_diagnostics='off', transfer_diagnostic_iterations=1, transfer_trace_max_pieces=256, extreme_mode=False, dcache='on', dcache_emulate_kb=None)",
           "defaultFromFactory": true
         },
         {
@@ -737,6 +737,13 @@
           "required": false,
           "default": "on",
           "defaultFromFactory": false
+        },
+        {
+          "name": "dcache_emulate_kb",
+          "pythonType": "int | None",
+          "required": false,
+          "default": null,
+          "defaultFromFactory": false
         }
       ],
       "PsramConfig": [
@@ -950,8 +957,8 @@
         "reachableFromRoot": true
       },
       "ProfilingConfig": {
-        "declared": 23,
-        "inSchema": 23,
+        "declared": 24,
+        "inSchema": 24,
         "reachableFromRoot": true
       },
       "PsramConfig": {
@@ -2334,6 +2341,18 @@
           ],
           "title": "Dcache",
           "type": "string"
+        },
+        "dcache_emulate_kb": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dcache Emulate Kb"
         }
       },
       "title": "ProfilingConfig",

@@ -186,6 +186,8 @@ FirmwareMeta(
     clean_dwt_rate_cyc: int | None = None,
     clean_dwt_rate_us: int | None = None,
     clean_attach_wait_us: int | None = None,
+    clean_filler_cycles: int | None = None,
+    profiled_filler_cycles: int | None = None,
     psram: PsramInfo | None = None,
     presets: tuple[str, ...] = (),
     measured_clock_hz: int | None = None,
@@ -435,6 +437,26 @@ clean_attach_wait_us: int | None = None
 
 Source: `src/helia_profiler/results/models.py:179`
 
+### helia_profiler.FirmwareMeta.clean_filler_cycles
+
+`attribute` · `python`
+
+```python
+clean_filler_cycles: int | None = None
+```
+
+Source: `src/helia_profiler/results/models.py:184`
+
+### helia_profiler.FirmwareMeta.profiled_filler_cycles
+
+`attribute` · `python`
+
+```python
+profiled_filler_cycles: int | None = None
+```
+
+Source: `src/helia_profiler/results/models.py:185`
+
 ### helia_profiler.FirmwareMeta.psram
 
 `attribute` · `python`
@@ -443,7 +465,7 @@ Source: `src/helia_profiler/results/models.py:179`
 psram: PsramInfo | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:180`
+Source: `src/helia_profiler/results/models.py:186`
 
 ### helia_profiler.FirmwareMeta.presets
 
@@ -453,7 +475,7 @@ Source: `src/helia_profiler/results/models.py:180`
 presets: tuple[str, ...] = ()
 ```
 
-Source: `src/helia_profiler/results/models.py:181`
+Source: `src/helia_profiler/results/models.py:187`
 
 ### helia_profiler.FirmwareMeta.measured_clock_hz
 
@@ -463,7 +485,7 @@ Source: `src/helia_profiler/results/models.py:181`
 measured_clock_hz: int | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:183`
+Source: `src/helia_profiler/results/models.py:189`
 
 ### helia_profiler.FirmwareMeta.dcache
 
@@ -473,7 +495,7 @@ Source: `src/helia_profiler/results/models.py:183`
 dcache: str | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:185`
+Source: `src/helia_profiler/results/models.py:192`
 
 ### helia_profiler.FirmwareMeta.per_layer_profiling
 
@@ -483,7 +505,7 @@ Source: `src/helia_profiler/results/models.py:185`
 per_layer_profiling: bool | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:187`
+Source: `src/helia_profiler/results/models.py:194`
 
 ### helia_profiler.FirmwareMeta.reported_model_bytes
 
@@ -501,7 +523,7 @@ as text. Anything that needs a number asks here instead of assuming;
 the raw value stays on ``model_size`` so diagnostics can still quote
 what the device actually said.
 
-Source: `src/helia_profiler/results/models.py:190`
+Source: `src/helia_profiler/results/models.py:197`
 
 ## helia_profiler.Conditions
 
@@ -531,7 +553,7 @@ conditions.
 
 **API tier:** `experimental`
 
-Source: `src/helia_profiler/results/models.py:205`
+Source: `src/helia_profiler/results/models.py:212`
 
 ### helia_profiler.Conditions.target
 
@@ -543,7 +565,7 @@ target: str
 
 heliaAOT's canonical name for the board profiled.
 
-Source: `src/helia_profiler/results/models.py:231`
+Source: `src/helia_profiler/results/models.py:240`
 
 ### helia_profiler.Conditions.cpu_hz
 
@@ -556,7 +578,7 @@ cpu_hz: int | None = None
 The configured core clock. The on-device measurement
 jitters from run to run and stays in ``firmware.measured_clock_hz``.
 
-Source: `src/helia_profiler/results/models.py:232`
+Source: `src/helia_profiler/results/models.py:241`
 
 ### helia_profiler.Conditions.weights_memory
 
@@ -570,7 +592,7 @@ The memory hpx placed the model's constants in, as a
 lowercase heliaAOT memory type (``dtcm``, ``sram``, ``mram``,
 ``psram``); ``None`` when hpx set no placement rule for them.
 
-Source: `src/helia_profiler/results/models.py:233`
+Source: `src/helia_profiler/results/models.py:242`
 
 ### helia_profiler.Conditions.weights_cache
 
@@ -580,10 +602,12 @@ Source: `src/helia_profiler/results/models.py:233`
 weights_cache: str = 'on'
 ```
 
-The reported data-cache policy, ``on`` or ``off``.
+The reported data-cache policy: ``on``, ``off``, or
+``emulated:<bytes>`` when a filler left that many bytes of the
+cache to the model at each operator start.
 For captures without a reported policy, HPX uses the target’s D-cache capability.
 
-Source: `src/helia_profiler/results/models.py:234`
+Source: `src/helia_profiler/results/models.py:243`
 
 ### helia_profiler.Conditions.external_memory_clock
 
@@ -596,7 +620,7 @@ external_memory_clock: int | None = None
 The PSRAM interface clock in MHz; ``None``
 when the run used no PSRAM.
 
-Source: `src/helia_profiler/results/models.py:235`
+Source: `src/helia_profiler/results/models.py:244`
 
 ### helia_profiler.Conditions.application_load
 
@@ -609,7 +633,7 @@ application_load: str = 'none'
 What else the core ran during the capture; ``none``
 for every run this release makes.
 
-Source: `src/helia_profiler/results/models.py:236`
+Source: `src/helia_profiler/results/models.py:245`
 
 ### helia_profiler.Conditions.cache_regime
 
@@ -621,7 +645,7 @@ cache_regime: str | None = None
 
 Constant-cache preparation for each instrumented run, when recorded.
 
-Source: `src/helia_profiler/results/models.py:237`
+Source: `src/helia_profiler/results/models.py:246`
 
 ### helia_profiler.Conditions.to_dict
 
@@ -633,7 +657,7 @@ to_dict() -> dict[str, Any]
 
 JSON-ready form; ``external_memory_clock`` is absent without PSRAM.
 
-Source: `src/helia_profiler/results/models.py:239`
+Source: `src/helia_profiler/results/models.py:248`
 
 ### helia_profiler.Conditions.from_dict
 
@@ -653,7 +677,7 @@ Read a recorded ``conditions`` block.
 | --- | --- |
 | ValueError | when a field is missing or has the wrong type. |
 
-Source: `src/helia_profiler/results/models.py:254`
+Source: `src/helia_profiler/results/models.py:263`
 
 ## helia_profiler.PmuResult
 
@@ -678,7 +702,7 @@ Complete PMU profiling result across all presets.
 
 **API tier:** `stable`
 
-Source: `src/helia_profiler/results/models.py:291`
+Source: `src/helia_profiler/results/models.py:300`
 
 ### helia_profiler.PmuResult.meta
 
@@ -688,7 +712,7 @@ Source: `src/helia_profiler/results/models.py:291`
 meta: FirmwareMeta
 ```
 
-Source: `src/helia_profiler/results/models.py:295`
+Source: `src/helia_profiler/results/models.py:304`
 
 ### helia_profiler.PmuResult.presets
 
@@ -698,7 +722,7 @@ Source: `src/helia_profiler/results/models.py:295`
 presets: dict[str, PresetResult] = field(default_factory=dict)
 ```
 
-Source: `src/helia_profiler/results/models.py:296`
+Source: `src/helia_profiler/results/models.py:305`
 
 ### helia_profiler.PmuResult.layers
 
@@ -708,7 +732,7 @@ Source: `src/helia_profiler/results/models.py:296`
 layers: list[LayerResult] = field(default_factory=list)
 ```
 
-Source: `src/helia_profiler/results/models.py:297`
+Source: `src/helia_profiler/results/models.py:306`
 
 ### helia_profiler.PmuResult.overflow_detected
 
@@ -718,7 +742,7 @@ Source: `src/helia_profiler/results/models.py:297`
 overflow_detected: bool = False
 ```
 
-Source: `src/helia_profiler/results/models.py:298`
+Source: `src/helia_profiler/results/models.py:307`
 
 ### helia_profiler.PmuResult.groups
 
@@ -728,7 +752,7 @@ Source: `src/helia_profiler/results/models.py:298`
 groups: dict[str, list[LayerResult]] = field(default_factory=dict)
 ```
 
-Source: `src/helia_profiler/results/models.py:303`
+Source: `src/helia_profiler/results/models.py:312`
 
 ### helia_profiler.PmuResult.raw_output
 
@@ -738,7 +762,7 @@ Source: `src/helia_profiler/results/models.py:303`
 raw_output: tuple[str, ...] = ()
 ```
 
-Source: `src/helia_profiler/results/models.py:305`
+Source: `src/helia_profiler/results/models.py:314`
 
 ### helia_profiler.PmuResult.transfer_evidence
 
@@ -748,7 +772,7 @@ Source: `src/helia_profiler/results/models.py:305`
 transfer_evidence: tuple[TransferEvidence, ...] = ()
 ```
 
-Source: `src/helia_profiler/results/models.py:306`
+Source: `src/helia_profiler/results/models.py:315`
 
 ### helia_profiler.PmuResult.transfer_diagnostics
 
@@ -758,7 +782,7 @@ Source: `src/helia_profiler/results/models.py:306`
 transfer_diagnostics: tuple[TransferDiagnostic, ...] = ()
 ```
 
-Source: `src/helia_profiler/results/models.py:307`
+Source: `src/helia_profiler/results/models.py:316`
 
 ## helia_profiler.ProfileResult
 
@@ -790,7 +814,7 @@ This in-memory result does not define a saved-record schema.
 
 **API tier:** `stable`
 
-Source: `src/helia_profiler/results/models.py:733`
+Source: `src/helia_profiler/results/models.py:742`
 
 ### helia_profiler.ProfileResult.pmu
 
@@ -800,7 +824,7 @@ Source: `src/helia_profiler/results/models.py:733`
 pmu: PmuResult
 ```
 
-Source: `src/helia_profiler/results/models.py:745`
+Source: `src/helia_profiler/results/models.py:754`
 
 ### helia_profiler.ProfileResult.power
 
@@ -810,7 +834,7 @@ Source: `src/helia_profiler/results/models.py:745`
 power: PowerResult | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:746`
+Source: `src/helia_profiler/results/models.py:755`
 
 ### helia_profiler.ProfileResult.power_observation
 
@@ -820,7 +844,7 @@ Source: `src/helia_profiler/results/models.py:746`
 power_observation: PowerObservation | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:747`
+Source: `src/helia_profiler/results/models.py:756`
 
 ### helia_profiler.ProfileResult.power_terminal
 
@@ -830,7 +854,7 @@ Source: `src/helia_profiler/results/models.py:747`
 power_terminal: PowerTerminalRecord | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:748`
+Source: `src/helia_profiler/results/models.py:757`
 
 ### helia_profiler.ProfileResult.on_device_power
 
@@ -840,7 +864,7 @@ Source: `src/helia_profiler/results/models.py:748`
 on_device_power: OnDevicePowerSummary | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:749`
+Source: `src/helia_profiler/results/models.py:758`
 
 ### helia_profiler.ProfileResult.metadata
 
@@ -850,7 +874,7 @@ Source: `src/helia_profiler/results/models.py:749`
 metadata: RunMetadata = field(default_factory=RunMetadata)
 ```
 
-Source: `src/helia_profiler/results/models.py:750`
+Source: `src/helia_profiler/results/models.py:759`
 
 ### helia_profiler.ProfileResult.report_paths
 
@@ -860,7 +884,7 @@ Source: `src/helia_profiler/results/models.py:750`
 report_paths: list[Path] = field(default_factory=list)
 ```
 
-Source: `src/helia_profiler/results/models.py:751`
+Source: `src/helia_profiler/results/models.py:760`
 
 ### helia_profiler.ProfileResult.evaluation
 
@@ -870,7 +894,7 @@ Source: `src/helia_profiler/results/models.py:751`
 evaluation: RunEvaluation | None = None
 ```
 
-Source: `src/helia_profiler/results/models.py:752`
+Source: `src/helia_profiler/results/models.py:761`
 
 ### helia_profiler.ProfileResult.layers
 
@@ -882,7 +906,7 @@ layers: list[LayerResult]
 
 Merged per-layer results across all PMU presets.
 
-Source: `src/helia_profiler/results/models.py:755`
+Source: `src/helia_profiler/results/models.py:764`
 
 ### helia_profiler.ProfileResult.total_cycles
 
@@ -892,7 +916,7 @@ Source: `src/helia_profiler/results/models.py:755`
 total_cycles: float | None
 ```
 
-Source: `src/helia_profiler/results/models.py:760`
+Source: `src/helia_profiler/results/models.py:769`
 
 ### helia_profiler.ProfileResult.layer_count
 
@@ -902,7 +926,7 @@ Source: `src/helia_profiler/results/models.py:760`
 layer_count: int
 ```
 
-Source: `src/helia_profiler/results/models.py:764`
+Source: `src/helia_profiler/results/models.py:773`
 
 ### helia_profiler.ProfileResult.overflow_detected
 
@@ -912,4 +936,4 @@ Source: `src/helia_profiler/results/models.py:764`
 overflow_detected: bool
 ```
 
-Source: `src/helia_profiler/results/models.py:768`
+Source: `src/helia_profiler/results/models.py:777`

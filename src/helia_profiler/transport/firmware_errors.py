@@ -28,6 +28,12 @@ ERROR_HINTS: dict[FirmwareErrorCode, str] = {
         "No cache-off measurement was taken. Check the target HAL and rebuild "
         "the profile firmware, or use profiling.dcache=on."
     ),
+    FirmwareErrorCode.DCACHE_EMULATION: (
+        "The target's data cache (CCSIDR, printed in hex) is not the size the "
+        "catalog records, or profiling.dcache_emulate_kb does not leave out whole "
+        "cache ways. Choose a size that removes whole ways, for example 16, 32 or "
+        "48 KiB of a 64 KiB 4-way cache."
+    ),
     FirmwareErrorCode.SCHEMA_MISMATCH: (
         "The model's schema version does not match what the firmware was "
         "built for.  Re-export the model with a matching TFLite version."

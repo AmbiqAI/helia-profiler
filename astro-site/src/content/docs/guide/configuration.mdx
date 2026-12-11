@@ -312,6 +312,48 @@ configuration snapshots to preserve older intent identities; off remains
 explicit and changes the run intent. Keep the model, module options, clocks
 and placements fixed when comparing on/off captures.
 
+#### Emulating a smaller data cache
+
+`profiling.dcache_emulate_kb` measures a heliaAOT model as if the data cache
+were smaller, for example a 16 KiB or 32 KiB part measured on the Apollo510's
+64 KiB cache:
+
+```yaml
+profiling:
+  dcache_emulate_kb: 32
+```
+
+Before each operator, outside its counter bracket, the firmware reads a filler
+buffer in shared SRAM, one word per cache line. The filler takes every way of
+the cache except the size you asked for, so each operator starts with that
+much cache. The size must leave out whole ways: 16, 32 or 48 KiB on the
+Apollo510 (4 ways of 16 KiB), 8, 16 or 24 KiB on the Apollo330P (4 ways of
+8 KiB). The firmware reads the cache geometry from `CCSIDR` and stops with
+`HPX_ERROR=dcache_emulation` when the cache is not the catalog's size or the
+size splits a way.
+
+- **Timing.** The filler runs in every inference, clean window and warm-ups
+  included. The clean window and the profiled runs time each inference with
+  the cycle counter and subtract that inference's filler cycles. The cycles
+  subtracted are reported as `latency.device_clean_filler_cycles` and
+  `latency.device_profiled_filler_cycles`. On Apollo5 the clean window is
+  timed by the cycle counter with the debug domain left on, instead of by
+  STIMER.
+- **Conditions.** The run records `conditions.weights_cache:
+  emulated:<bytes>`. `cache_regime` applies as with the cache on, so
+  `profiling.stream_evidence` gives the cold regime.
+- **Limit.** The filler acts between operators. Inside one operator the model
+  still has the whole cache, so an operator whose constants alone exceed the
+  emulated size misses less than it would on the smaller cache. On a bench
+  ResNet layer with 37 KB of constants, emulated 32 KiB gave about a fifth of
+  the misses of a real 32 KiB cache. Every heliaAOT row of
+  `profile_results.csv` carries `constant_bytes`, and an emulated run adds
+  `exceeds_emulated_cache`: treat a `True` row as a lower bound.
+- **Scope.** heliaAOT CPU modules with per-layer callbacks on built-in boards
+  with a catalog cache size. Refused with power capture, the `busy_loop`
+  probe, `profiling.dcache: "off"`, `sweep_evidence`, transfer diagnostics,
+  transfer costs, model-only schedules and fixed fixtures.
+
 #### Target overrides
 
 - `target.platform_overlay` loads one explicit catalog YAML file, resolved from

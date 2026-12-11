@@ -77,6 +77,10 @@ _CYCLES_COL = "ARM_PMU_CPU_CYCLES"
 _TRUNCATED_HINT = "Check transport integrity and capture timeouts, then retry."
 
 
+#: ``HPX_DCACHE`` under profiling.dcache_emulate_kb: the bytes left to the model.
+_EMULATED_CACHE_RE = re.compile(r"emulated:[1-9][0-9]*")
+
+
 def _meta_value(key: str, value: str) -> Any:
     """An int where the value is one, except for the keys whose values are
     digests, bytes or lists, which keep their leading zeros and length."""
@@ -214,7 +218,7 @@ def parse_firmware_output(
         )
 
     dcache = meta_kv.get(WireKey.DCACHE)
-    if dcache not in (None, "on", "off"):
+    if dcache not in (None, "on", "off") and not _EMULATED_CACHE_RE.fullmatch(str(dcache)):
         raise CaptureError(f"Invalid HPX_DCACHE mode: {dcache!r}")
     per_layer = _per_layer_capability(meta_kv)
     clean_count = meta_kv.get(WireKey.CLEAN_INFER_COUNT)
@@ -248,6 +252,8 @@ def parse_firmware_output(
         clean_dwt_rate_cyc=meta_kv.get(WireKey.CLEAN_DWT_RATE_CYC),
         clean_dwt_rate_us=meta_kv.get(WireKey.CLEAN_DWT_RATE_US),
         clean_attach_wait_us=meta_kv.get(WireKey.CLEAN_ATTACH_WAIT_US),
+        clean_filler_cycles=meta_kv.get(WireKey.CLEAN_FILLER_CYCLES),
+        profiled_filler_cycles=meta_kv.get(WireKey.PROFILED_FILLER_CYCLES),
         psram=psram,
         presets=preset_names,
     )

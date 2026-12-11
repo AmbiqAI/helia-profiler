@@ -455,7 +455,11 @@ hpx_aot_check_runs();{% endblock %}
         // ({{ aot_prefix }}_model.c already null-checks ctx->callback before
         // calling it) -- AutoDeploy's power binary has no callback at all.
         // Drop to nullptr for the measured window; restored right after.
-{% endif %}        {{ aot_prefix }}_model_ctx.callback = nullptr;
+{% endif %}{% if dcache_emulate_bytes | default(0) > 0 %}        // profiling.dcache_emulate_kb: the callback stays for the filler; the
+        // window takes the filler's cycles out of each run.
+        {{ aot_prefix }}_model_ctx.callback = model_operator_cb;
+{%- else %}        {{ aot_prefix }}_model_ctx.callback = nullptr;
+{%- endif %}
 {%- endblock %}
 
 {% block engine_window_restore %}{% if per_layer_profiling %}        // Restore the per-op callback for the instrumented per-layer passes below.

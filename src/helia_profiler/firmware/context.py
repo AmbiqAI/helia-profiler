@@ -12,6 +12,7 @@ from ..engines import EngineType
 from ..engines.base import ExecutorchArtifacts, HeliaAotArtifacts
 from ..errors import ConfigError, FirmwareError, PipelineError
 from ..placement import INVALIDATED_CONSTANTS, ArenaRole, Placement
+from ..platform.catalog import dcache_kib
 from ..platform.counters import (
     plan_passes,
     resolve_counters,
@@ -174,6 +175,11 @@ class MemoryContext:
     force_shared_sram: bool
     psram_clock_hz: int
     dcache: str = "on"
+    #: ``profiling.dcache_emulate_kb`` in bytes; 0 when the full cache runs.
+    dcache_emulate_bytes: int = 0
+    #: The catalog's data-cache size in bytes, which the firmware checks
+    #: against CCSIDR before emulating; 0 when not emulating.
+    dcache_bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -341,6 +347,19 @@ class FirmwareRenderContext:
                     "Transfer traces require a bounded operator manifest with consecutive "
                     "execution positions matching AOT table callbacks.",
                 )
+        emulate_kb = config.profiling.dcache_emulate_kb
+        cache_kb = dcache_kib(config.platform_registry.selections.get(config.target.board))
+        if emulate_kb is not None and (
+            not isinstance(artifacts, HeliaAotArtifacts)
+            or not artifacts.per_layer_profiling
+            or artifacts.resolved_backend == "ethos_u"
+            or cache_kb is None
+        ):
+            raise FirmwareError(
+                "profiling.dcache_emulate_kb needs a heliaAOT CPU module with per-layer "
+                "callbacks on a target with a recorded data-cache size.",
+                hint="Use module.schedule: table, or leave profiling.dcache_emulate_kb unset.",
+            )
         if not artifacts.per_layer_profiling and config.profiling.stream_evidence:
             raise FirmwareError(
                 "profiling.stream_evidence requires per-layer callbacks.",
@@ -465,6 +484,8 @@ class FirmwareRenderContext:
                 force_shared_sram=config.profiling.force_shared_sram,
                 psram_clock_hz=config.target.psram.clock_hz,
                 dcache=config.profiling.dcache,
+                dcache_emulate_bytes=(emulate_kb or 0) * 1024,
+                dcache_bytes=(cache_kb or 0) * 1024 if emulate_kb else 0,
             ),
             pmu=PmuContext(
                 per_layer_profiling=per_layer_profiling,
@@ -496,10 +517,16 @@ class FirmwareRenderContext:
                 heartbeat_every_ms=(
                     config.target.heartbeat.every_ms if config.target.heartbeat.enabled else 0
                 ),
-                clean_window_timer=soc.capabilities.clock.clean_window_timer,
+                # The filler's cycles come from DWT, which needs the debug
+                # domain on through the window; power capture is refused.
+                clean_window_timer=(
+                    "dwt" if emulate_kb else soc.capabilities.clock.clean_window_timer
+                ),
                 power_window_timer=soc.capabilities.power_window_timer,
                 clean_window_needs_probe_attach=(soc.capabilities.clean_window_needs_probe_attach),
-                gate_debug_domain_in_window=soc.capabilities.clock.gate_debug_domain_in_window,
+                gate_debug_domain_in_window=(
+                    not emulate_kb and soc.capabilities.clock.gate_debug_domain_in_window
+                ),
                 broad_peripheral_shutdown=soc.capabilities.clock.broad_peripheral_shutdown,
                 crypto_otp_shutdown=soc.capabilities.clock.crypto_otp_shutdown,
                 has_radio_subsystem=soc.has_radio_subsystem,
@@ -589,6 +616,8 @@ class FirmwareRenderContext:
             "allocate_arenas": self.memory.allocate_arenas,
             "has_dcache": self.memory.has_dcache,
             "dcache": self.memory.dcache,
+            "dcache_emulate_bytes": self.memory.dcache_emulate_bytes,
+            "dcache_bytes": self.memory.dcache_bytes,
             "manages_shared_ssram_power": self.memory.manages_shared_ssram_power,
             "ssram_full_power_enum": self.memory.ssram_full_power_enum,
             "force_shared_sram": self.memory.force_shared_sram,

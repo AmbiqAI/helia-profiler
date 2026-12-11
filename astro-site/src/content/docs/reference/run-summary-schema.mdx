@@ -194,3 +194,7 @@ Captures with the weights cache enabled record the preparation of the constants 
 ### Version 24
 
 With stream evidence, constants in MRAM are invalidated before each run like constants in PSRAM, and `conditions.cache_regime` records `cold` for them where version 23 recorded `warm`. Read version 23 summaries with the HPX release that produced them. [#723](https://github.com/AmbiqAI/helia-profiler/issues/723).
+
+### Version 25
+
+`conditions.weights_cache` can record `emulated:<bytes>` under `profiling.dcache_emulate_kb`, with `cache_regime` as for `on`. `latency` adds `device_clean_filler_cycles` and `device_profiled_filler_cycles`, the filler cycles already taken out of the clean and profiled timings. [#743](https://github.com/AmbiqAI/helia-profiler/issues/743).

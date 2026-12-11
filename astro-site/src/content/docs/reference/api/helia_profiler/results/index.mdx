@@ -210,7 +210,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
   name={"FirmwareMeta"}
   kind={"class"}
   language={"python"}
-  signature={"FirmwareMeta(\n    model_size: int | None = None,\n    arena_size: int | None = None,\n    allocated_arena: int | None = None,\n    input_size: int | None = None,\n    output_size: int | None = None,\n    num_tensors: int | None = None,\n    num_inputs: int | None = None,\n    num_outputs: int | None = None,\n    num_presets: int | None = None,\n    system_clock_hz: int | None = None,\n    profiled_infer_count: int | None = None,\n    profiled_infer_total_us: int | None = None,\n    profiled_infer_avg_us: int | None = None,\n    clean_infer_count: int | None = None,\n    clean_infer_total_cycles: int | None = None,\n    clean_infer_avg_cycles: int | None = None,\n    clean_infer_avg_us: int | None = None,\n    clean_stalled_iters: int | None = None,\n    clean_partial_iters: int | None = None,\n    clean_ref_cycles: int | None = None,\n    clean_dwt_rate_cyc: int | None = None,\n    clean_dwt_rate_us: int | None = None,\n    clean_attach_wait_us: int | None = None,\n    psram: PsramInfo | None = None,\n    presets: tuple[str, ...] = (),\n    measured_clock_hz: int | None = None,\n    dcache: str | None = None,\n    per_layer_profiling: bool | None = None,\n) -> None"}
+  signature={"FirmwareMeta(\n    model_size: int | None = None,\n    arena_size: int | None = None,\n    allocated_arena: int | None = None,\n    input_size: int | None = None,\n    output_size: int | None = None,\n    num_tensors: int | None = None,\n    num_inputs: int | None = None,\n    num_outputs: int | None = None,\n    num_presets: int | None = None,\n    system_clock_hz: int | None = None,\n    profiled_infer_count: int | None = None,\n    profiled_infer_total_us: int | None = None,\n    profiled_infer_avg_us: int | None = None,\n    clean_infer_count: int | None = None,\n    clean_infer_total_cycles: int | None = None,\n    clean_infer_avg_cycles: int | None = None,\n    clean_infer_avg_us: int | None = None,\n    clean_stalled_iters: int | None = None,\n    clean_partial_iters: int | None = None,\n    clean_ref_cycles: int | None = None,\n    clean_dwt_rate_cyc: int | None = None,\n    clean_dwt_rate_us: int | None = None,\n    clean_attach_wait_us: int | None = None,\n    clean_filler_cycles: int | None = None,\n    profiled_filler_cycles: int | None = None,\n    psram: PsramInfo | None = None,\n    presets: tuple[str, ...] = (),\n    measured_clock_hz: int | None = None,\n    dcache: str | None = None,\n    per_layer_profiling: bool | None = None,\n) -> None"}
   level={2}
   summary={"Metadata reported by the profiler firmware at startup."}
   source={{"path":"src/helia_profiler/results/models.py","line":118,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L118"}}
@@ -548,13 +548,41 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
   </RefSymbol>
 
   <RefSymbol
+    id={"helia_profiler.FirmwareMeta.clean_filler_cycles"}
+    name={"clean_filler_cycles"}
+    kind={"attribute"}
+    language={"python"}
+    signature={"clean_filler_cycles: int | None = None"}
+    level={3}
+    source={{"path":"src/helia_profiler/results/models.py","line":184,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L184"}}
+  >
+
+
+
+  </RefSymbol>
+
+  <RefSymbol
+    id={"helia_profiler.FirmwareMeta.profiled_filler_cycles"}
+    name={"profiled_filler_cycles"}
+    kind={"attribute"}
+    language={"python"}
+    signature={"profiled_filler_cycles: int | None = None"}
+    level={3}
+    source={{"path":"src/helia_profiler/results/models.py","line":185,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L185"}}
+  >
+
+
+
+  </RefSymbol>
+
+  <RefSymbol
     id={"helia_profiler.FirmwareMeta.psram"}
     name={"psram"}
     kind={"attribute"}
     language={"python"}
     signature={"psram: PsramInfo | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":180,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L180"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":186,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L186"}}
   >
 
 
@@ -568,7 +596,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"presets: tuple[str, ...] = ()"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":181,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L181"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":187,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L187"}}
   >
 
 
@@ -582,7 +610,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"measured_clock_hz: int | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":183,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L183"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":189,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L189"}}
   >
 
 
@@ -596,7 +624,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"dcache: str | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":185,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L185"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":192,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L192"}}
   >
 
 
@@ -610,7 +638,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"per_layer_profiling: bool | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":187,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L187"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":194,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L194"}}
   >
 
 
@@ -625,7 +653,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     signature={"reported_model_bytes: int | None"}
     level={3}
     summary={"modelsize when it is a usable byte count, else None."}
-    source={{"path":"src/helia_profiler/results/models.py","line":190,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L190"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":197,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L197"}}
   >
 
     ``model_size`` when it is a usable byte count, else ``None``.
@@ -648,7 +676,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
   signature={"Conditions(\n    target: str,\n    cpu_hz: int | None = None,\n    weights_memory: str | None = None,\n    weights_cache: str = 'on',\n    external_memory_clock: int | None = None,\n    application_load: str = 'none',\n    cache_regime: str | None = None,\n) -> None"}
   level={2}
   summary={"The board conditions a run's measurements refer to."}
-  source={{"path":"src/helia_profiler/results/models.py","line":205,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L205"}}
+  source={{"path":"src/helia_profiler/results/models.py","line":212,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L212"}}
 >
 
   `dataclass`
@@ -670,7 +698,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"target: str"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":231,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L231"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":240,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L240"}}
   >
 
     heliaAOT's canonical name for the board profiled.
@@ -684,7 +712,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"cpu_hz: int | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":232,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L232"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":241,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L241"}}
   >
 
     The configured core clock. The on-device measurement
@@ -699,7 +727,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"weights_memory: str | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":233,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L233"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":242,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L242"}}
   >
 
     The memory hpx placed the model's constants in, as a
@@ -715,10 +743,12 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"weights_cache: str = 'on'"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":234,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L234"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":243,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L243"}}
   >
 
-    The reported data-cache policy, ``on`` or ``off``.
+    The reported data-cache policy: ``on``, ``off``, or
+    ``emulated:<bytes>`` when a filler left that many bytes of the
+    cache to the model at each operator start.
     For captures without a reported policy, HPX uses the target’s D-cache capability.
 
   </RefSymbol>
@@ -730,7 +760,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"external_memory_clock: int | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":235,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L235"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":244,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L244"}}
   >
 
     The PSRAM interface clock in MHz; ``None``
@@ -745,7 +775,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"application_load: str = 'none'"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":236,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L236"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":245,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L245"}}
   >
 
     What else the core ran during the capture; ``none``
@@ -760,7 +790,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"cache_regime: str | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":237,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L237"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":246,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L246"}}
   >
 
     Constant-cache preparation for each instrumented run, when recorded.
@@ -775,7 +805,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     signature={"to_dict() -> dict[str, Any]"}
     level={3}
     summary={"JSON-ready form; externalmemoryclock is absent without PSRAM."}
-    source={{"path":"src/helia_profiler/results/models.py","line":239,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L239"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":248,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L248"}}
   >
 
     JSON-ready form; ``external_memory_clock`` is absent without PSRAM.
@@ -790,7 +820,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     signature={"from_dict(data: Mapping[str, Any]) -> Conditions"}
     level={3}
     summary={"Read a recorded conditions block."}
-    source={{"path":"src/helia_profiler/results/models.py","line":254,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L254"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":263,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L263"}}
   >
 
     `classmethod`
@@ -818,7 +848,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
   signature={"PmuResult(\n    meta: FirmwareMeta,\n    presets: dict[str, PresetResult] = dict(),\n    layers: list[LayerResult] = list(),\n    overflow_detected: bool = False,\n    groups: dict[str, list[LayerResult]] = dict(),\n    raw_output: tuple[str, ...] = (),\n    transfer_evidence: tuple[TransferEvidence, ...] = (),\n    transfer_diagnostics: tuple[TransferDiagnostic, ...] = (),\n) -> None"}
   level={2}
   summary={"Complete PMU profiling result across all presets."}
-  source={{"path":"src/helia_profiler/results/models.py","line":291,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L291"}}
+  source={{"path":"src/helia_profiler/results/models.py","line":300,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L300"}}
 >
 
   `dataclass`
@@ -834,7 +864,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"meta: FirmwareMeta"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":295,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L295"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":304,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L304"}}
   >
 
 
@@ -848,7 +878,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"presets: dict[str, PresetResult] = field(default_factory=dict)"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":296,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L296"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":305,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L305"}}
   >
 
 
@@ -862,7 +892,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"layers: list[LayerResult] = field(default_factory=list)"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":297,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L297"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":306,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L306"}}
   >
 
 
@@ -876,7 +906,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"overflow_detected: bool = False"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":298,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L298"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":307,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L307"}}
   >
 
 
@@ -890,7 +920,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"groups: dict[str, list[LayerResult]] = field(default_factory=dict)"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":303,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L303"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":312,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L312"}}
   >
 
 
@@ -904,7 +934,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"raw_output: tuple[str, ...] = ()"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":305,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L305"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":314,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L314"}}
   >
 
 
@@ -918,7 +948,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"transfer_evidence: tuple[TransferEvidence, ...] = ()"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":306,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L306"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":315,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L315"}}
   >
 
 
@@ -932,7 +962,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"transfer_diagnostics: tuple[TransferDiagnostic, ...] = ()"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":307,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L307"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":316,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L316"}}
   >
 
 
@@ -949,7 +979,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
   signature={"ProfileResult(\n    pmu: PmuResult,\n    power: PowerResult | None = None,\n    power_observation: PowerObservation | None = None,\n    power_terminal: PowerTerminalRecord | None = None,\n    on_device_power: OnDevicePowerSummary | None = None,\n    metadata: RunMetadata = RunMetadata(),\n    report_paths: list[Path] = list(),\n    evaluation: RunEvaluation | None = None,\n) -> None"}
   level={2}
   summary={"Complete profiling result — the public return type of hpx.profile()."}
-  source={{"path":"src/helia_profiler/results/models.py","line":733,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L733"}}
+  source={{"path":"src/helia_profiler/results/models.py","line":742,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L742"}}
 >
 
   `dataclass`
@@ -972,7 +1002,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"pmu: PmuResult"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":745,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L745"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":754,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L754"}}
   >
 
 
@@ -986,7 +1016,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"power: PowerResult | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":746,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L746"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":755,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L755"}}
   >
 
 
@@ -1000,7 +1030,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"power_observation: PowerObservation | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":747,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L747"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":756,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L756"}}
   >
 
 
@@ -1014,7 +1044,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"power_terminal: PowerTerminalRecord | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":748,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L748"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":757,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L757"}}
   >
 
 
@@ -1028,7 +1058,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"on_device_power: OnDevicePowerSummary | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":749,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L749"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":758,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L758"}}
   >
 
 
@@ -1042,7 +1072,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"metadata: RunMetadata = field(default_factory=RunMetadata)"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":750,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L750"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":759,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L759"}}
   >
 
 
@@ -1056,7 +1086,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"report_paths: list[Path] = field(default_factory=list)"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":751,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L751"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":760,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L760"}}
   >
 
 
@@ -1070,7 +1100,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"evaluation: RunEvaluation | None = None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":752,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L752"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":761,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L761"}}
   >
 
 
@@ -1085,7 +1115,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     signature={"layers: list[LayerResult]"}
     level={3}
     summary={"Merged per-layer results across all PMU presets."}
-    source={{"path":"src/helia_profiler/results/models.py","line":755,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L755"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":764,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L764"}}
   >
 
     Merged per-layer results across all PMU presets.
@@ -1099,7 +1129,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"total_cycles: float | None"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":760,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L760"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":769,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L769"}}
   >
 
 
@@ -1113,7 +1143,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"layer_count: int"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":764,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L764"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":773,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L773"}}
   >
 
 
@@ -1127,7 +1157,7 @@ Generated from the `src/helia_profiler` tree `__DOCS_SOURCE_TREE__`.
     language={"python"}
     signature={"overflow_detected: bool"}
     level={3}
-    source={{"path":"src/helia_profiler/results/models.py","line":768,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L768"}}
+    source={{"path":"src/helia_profiler/results/models.py","line":777,"url":"https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/results/models.py#L777"}}
   >
 
 
