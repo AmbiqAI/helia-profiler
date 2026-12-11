@@ -10,6 +10,7 @@ from ._model import (
     GATE_AOT_EXTERNAL_ARENAS,
     GATE_AOT_PSRAM_ARENAS,
     GATE_BUSY_LOOP_PROBE,
+    GATE_DCACHE_EMULATED,
     GATE_DCACHE_OFF,
     GATE_HAS_ETHOS_U,
     GATE_LAYER_PROFILE,
@@ -30,6 +31,17 @@ from ._model import (
 )
 
 ERROR_SPECS: tuple[WireSpec, ...] = (
+    _spec(
+        error_token(FirmwareErrorCode.DCACHE_EMULATION),
+        WireKind.ERROR,
+        "The data cache is not the recorded size, or the emulated size leaves part of a way.",
+        WireConsumer.TRANSPORT_CONTROL,
+        WireCriticality.PROTOCOL,
+        engines=AOT_ENGINES,
+        condition=GATE_DCACHE_EMULATED,
+        value_shape="ccsidr=0x<CCSIDR>",
+        has_host_hint=True,
+    ),
     _spec(
         error_token(FirmwareErrorCode.DCACHE_CONFIG),
         WireKind.ERROR,

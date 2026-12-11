@@ -226,6 +226,16 @@ def _soc(
     return soc
 
 
+def dcache_kib(selection: TargetSelection | None) -> int | None:
+    """The catalog's L1 data-cache size in KiB for a built-in board; ``None`` when unrecorded."""
+    if selection is None or selection.origin != "catalog" or selection.target_id is None:
+        return None
+    target = _builtin_catalog().resolve(
+        selection.target_id, addons=selection.addons, boot=selection.boot
+    )
+    return target.core_options.dcache_kb or None
+
+
 def application_regions(selection: TargetSelection) -> tuple[ApplicationRegion, ...] | None:
     """Sourced application intervals for a catalog selection, in its core's address space."""
     from .linker.model import ApplicationRegion

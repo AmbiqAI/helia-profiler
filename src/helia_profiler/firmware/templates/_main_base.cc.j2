@@ -141,7 +141,7 @@
 
 {% include "_dwt_init.j2" %}
 
-{% if window_timer == "stimer" or (sweep_evidence | default(false) and not power_only | default(false)) %}
+{% if window_timer == "stimer" or ((sweep_evidence | default(false) or dcache_emulate_bytes | default(0) > 0) and not power_only | default(false)) %}
 {% include "_stimer_init.j2" %}
 {% endif %}
 
@@ -334,7 +334,7 @@ int main(void) {
 {% include "_dcache_policy.j2" %}
     // Assumed clock; the STIMER probe measures it.
     hpx_printf("HPX_SYSTEM_CLOCK_HZ=%lu\n", (unsigned long)SystemCoreClock);
-{% if use_stimer_window and not power_only | default(false) %}
+{% if (use_stimer_window or dcache_emulate_bytes | default(0) > 0) and not power_only | default(false) %}
 {% include "_core_clock_probe.j2" %}
 {% endif %}
 {% if apollo3_burst %}
@@ -344,7 +344,8 @@ int main(void) {
 
     // Target-side profiled inference timing (excludes CSV/transport output).
 {% if not power_only | default(false) %}    uint64_t profiled_infer_cycles = 0;
-    uint32_t profiled_infer_count = 0;{% endif %}
+    uint32_t profiled_infer_count = 0;{% if dcache_emulate_bytes | default(0) > 0 %}
+    uint64_t profiled_filler_cycles = 0;{% endif %}{% endif %}
 
     // --- Clean end-to-end inference timing (no per-layer instrumentation) ---
     // The per-layer PMU passes below bracket every op (through whichever hook
@@ -701,9 +702,11 @@ int main(void) {
         // frozen warm pass cannot zero the floor and silently disable the
         // check -- when every sample is zero the floor is 0, the check is
         // inert, and clean_warm_min_cyc == 0 says so on the wire.
-        const uint32_t clean_low_cyc = clean_warm_min_cyc >> 3;
+        const uint32_t clean_low_cyc = clean_warm_min_cyc >> 3;{% if dcache_emulate_bytes | default(0) > 0 %}
+        uint64_t clean_filler_cycles = 0U;{% endif %}
         for (int iter = 0; iter < clean_iters_n; iter++) {
-            uint32_t t0 = DWT->CYCCNT;
+            uint32_t t0 = DWT->CYCCNT;{% if dcache_emulate_bytes | default(0) > 0 %}
+            const uint64_t clean_fill0 = g_hpx_dcache_filler_cycles;{% endif %}
 {% if restore_clean_inputs | default(false) %}{{ self.engine_reset_inputs_warm() }}{% endif %}
             {{ self.engine_invoke() }}
             const uint32_t clean_iter_cyc = (uint32_t)(DWT->CYCCNT - t0);
@@ -712,8 +715,11 @@ int main(void) {
             } else if (clean_low_cyc > 0U && clean_iter_cyc < clean_low_cyc) {
                 clean_partial_iters++;
             }
-            clean_cycles += clean_iter_cyc;
-            clean_count++;
+{% if dcache_emulate_bytes | default(0) > 0 %}            const uint32_t clean_iter_fill = (uint32_t)(g_hpx_dcache_filler_cycles - clean_fill0);
+            clean_filler_cycles += clean_iter_fill;
+            clean_cycles += clean_iter_cyc - clean_iter_fill;
+{% else %}            clean_cycles += clean_iter_cyc;
+{% endif %}            clean_count++;
 {% if clean_window_trace | default(false) and transport not in ["swo", "uart"] %}
             // Sanity-check trace: prove the device is looping inferences for
             // the whole gated window.  Perturbs power — diagnostic use only.
@@ -811,6 +817,10 @@ int main(void) {
             // reference goes out too, so the partial-count threshold is
             // auditable from the capture rather than taken on trust.  See the
             // clean_stalled_iters declaration above.
+{%- if dcache_emulate_bytes | default(0) > 0 %}
+            hpx_printf("HPX_CLEAN_FILLER_CYCLES=%llu\n",
+                       (unsigned long long)clean_filler_cycles);
+{%- endif %}
             hpx_printf("HPX_CLEAN_STALLED_ITERS=%lu\n",
                        (unsigned long)clean_stalled_iters);
             hpx_printf("HPX_CLEAN_PARTIAL_ITERS=%lu\n",
@@ -881,9 +891,13 @@ int main(void) {
     for (int iter = 0; iter < {{ iterations }}; iter++) {
 {{ self.engine_reset_inputs() }}{% block engine_iteration_setup scoped %}{% endblock %}
 
-        uint32_t infer_start_cyc = DWT->CYCCNT;
-        {{ self.engine_invoke() }}
-        profiled_infer_cycles += (uint32_t)(DWT->CYCCNT - infer_start_cyc);
+        uint32_t infer_start_cyc = DWT->CYCCNT;{% if dcache_emulate_bytes | default(0) > 0 %}
+        const uint64_t infer_fill0 = g_hpx_dcache_filler_cycles;{% endif %}
+        {{ self.engine_invoke() }}{% if dcache_emulate_bytes | default(0) > 0 %}
+        const uint32_t infer_fill = (uint32_t)(g_hpx_dcache_filler_cycles - infer_fill0);
+        profiled_filler_cycles += infer_fill;
+        profiled_infer_cycles += (uint32_t)(DWT->CYCCNT - infer_start_cyc) - infer_fill;{% else %}
+        profiled_infer_cycles += (uint32_t)(DWT->CYCCNT - infer_start_cyc);{% endif %}
         profiled_infer_count++;{% block engine_profiled_run_done %}{% endblock %}
 
 {% if transport == "usb_cdc" %}
@@ -926,7 +940,8 @@ int main(void) {
             ((uint64_t)SystemCoreClock * (uint64_t)profiled_infer_count));
         hpx_printf("HPX_PROFILED_INFER_COUNT=%lu\n", (unsigned long)profiled_infer_count);
         hpx_printf("HPX_PROFILED_INFER_TOTAL_US=%lu\n", (unsigned long)profiled_infer_total_us);
-        hpx_printf("HPX_PROFILED_INFER_AVG_US=%lu\n", (unsigned long)profiled_infer_avg_us);
+        hpx_printf("HPX_PROFILED_INFER_AVG_US=%lu\n", (unsigned long)profiled_infer_avg_us);{% if dcache_emulate_bytes | default(0) > 0 %}
+        hpx_printf("HPX_PROFILED_FILLER_CYCLES=%llu\n", (unsigned long long)profiled_filler_cycles);{% endif %}
     }{% endblock %}
 
 {% if transport == "rtt" %}

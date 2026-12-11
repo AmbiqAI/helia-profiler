@@ -214,6 +214,7 @@ class FirmwareErrorCode(StrEnum):
     MISSING_OPS = "missing_ops"
     ALLOC_TENSORS_FAILED = "alloc_tensors_failed"
     DCACHE_CONFIG = "dcache_config"
+    DCACHE_EMULATION = "dcache_emulation"
     PSRAM_INIT_FAILED = "psram_init_failed"
     PSRAM_CACHE_INVALIDATION_FAILED = "psram_cache_invalidation_failed"
     MRAM_CACHE_INVALIDATION_FAILED = "mram_cache_invalidation_failed"
@@ -313,11 +314,13 @@ class WireKey(StrEnum):
     CLEAN_DWT_RATE_CYC = "clean_dwt_rate_cyc"
     CLEAN_DWT_RATE_US = "clean_dwt_rate_us"
     CLEAN_ATTACH_WAIT_US = "clean_attach_wait_us"
+    CLEAN_FILLER_CYCLES = "clean_filler_cycles"
 
     # Profiled summary
     PROFILED_INFER_COUNT = "profiled_infer_count"
     PROFILED_INFER_TOTAL_US = "profiled_infer_total_us"
     PROFILED_INFER_AVG_US = "profiled_infer_avg_us"
+    PROFILED_FILLER_CYCLES = "profiled_filler_cycles"
 
     # ExecuTorch PMU bring-up
     PMU_INIT_STATUS = "pmu_init_status"
@@ -494,6 +497,8 @@ GATE_MODEL_ONLY = "not per_layer_profiling and not power_only"
 GATE_LAYER_PROFILE = "per_layer_profiling and not power_only"
 GATE_LAYER_CALLBACKS = "per_layer_profiling"
 GATE_DCACHE_OFF = "dcache == off and not power_only"
+GATE_DCACHE_EMULATED = "dcache_emulate_bytes and not power_only"
+GATE_CLOCK_PROBE = "(use_stimer_window or dcache_emulate_bytes) and not power_only"
 GATE_TRANSPORT_HAS_READY_PREAMBLE = "not power_only and transport != usb_cdc"
 GATE_RTT_FLUSH = "not power_only and transport == rtt"
 GATE_APOLLO3_BURST = "apollo3_burst"

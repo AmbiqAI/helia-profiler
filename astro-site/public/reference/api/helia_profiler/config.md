@@ -264,6 +264,16 @@ dcache: Literal['on', 'off'] = field(default='on', metadata={'omit_default': Tru
 
 Source: `src/helia_profiler/config/profiling.py:170`
 
+### helia_profiler.ProfilingConfig.dcache_emulate_kb
+
+`attribute` · `python`
+
+```python
+dcache_emulate_kb: int | None = field(default=None, metadata={'omit_default': True})
+```
+
+Source: `src/helia_profiler/config/profiling.py:174`
+
 ## helia_profiler.ClockSelection
 
 `class` · `python`
@@ -1118,4 +1128,4 @@ derived property rather than a helper each caller re-implements,
 because the rule spans two config sections and every caller (firmware
 render, power planner) must agree on the same effective value (#136).
 
-Source: `src/helia_profiler/config/__init__.py:674`
+Source: `src/helia_profiler/config/__init__.py:683`

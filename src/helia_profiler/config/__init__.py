@@ -639,6 +639,14 @@ class ProfileConfig:
             self.target.board not in {"apollo510_evb", "apollo510b_evb"} or self.power.enabled
         ):
             raise ConfigError("Transfer costs need Apollo510/510B and power capture disabled")
+        if self.profiling.dcache_emulate_kb is not None and (
+            self.power.enabled or self.profiling.clean_window_probe is CleanWindowProbe.BUSY_LOOP
+        ):
+            raise ConfigError(
+                "profiling.dcache_emulate_kb needs power capture disabled and the infer "
+                "clean-window probe: the filler's energy cannot be taken out of a power "
+                "window, and its cycles are counted with the debug domain on.",
+            )
         if self.engine.type is not EngineType.HELIA_AOT:
             for setting, value in (
                 ("input_fill", self.profiling.input_fill is not InputFill.ZERO),
@@ -647,6 +655,7 @@ class ProfileConfig:
                 ("stream_evidence", self.profiling.stream_evidence),
                 ("sweep_evidence", self.profiling.sweep_evidence),
                 ("transfer_diagnostics", self.profiling.transfer_diagnostics != "off"),
+                ("dcache_emulate_kb", self.profiling.dcache_emulate_kb is not None),
             ):
                 if value:
                     raise ConfigError(

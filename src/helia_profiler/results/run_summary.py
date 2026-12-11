@@ -27,7 +27,7 @@ from .serde import to_float, to_int
 
 RUN_SUMMARY_SCHEMA = "hpx.run-summary"
 #: Current summary format; historical changes are in the schema reference above.
-RUN_SUMMARY_SCHEMA_VERSION = 24
+RUN_SUMMARY_SCHEMA_VERSION = 25
 
 
 def _require_current_summary(data: Mapping[str, Any]) -> None:
@@ -171,6 +171,10 @@ class LatencySection:
     device_clean_dwt_rate_cyc: float | int | None = None
     device_clean_dwt_rate_us: float | int | None = None
     device_clean_attach_wait_us: float | int | None = None
+    #: Under ``profiling.dcache_emulate_kb``: filler cycles already taken out
+    #: of the clean window's and the profiled runs' totals.
+    device_clean_filler_cycles: float | int | None = None
+    device_profiled_filler_cycles: float | int | None = None
     extras: Mapping[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -192,6 +196,8 @@ class LatencySection:
         _put(out, "device_clean_dwt_rate_cyc", self.device_clean_dwt_rate_cyc)
         _put(out, "device_clean_dwt_rate_us", self.device_clean_dwt_rate_us)
         _put(out, "device_clean_attach_wait_us", self.device_clean_attach_wait_us)
+        _put(out, "device_clean_filler_cycles", self.device_clean_filler_cycles)
+        _put(out, "device_profiled_filler_cycles", self.device_profiled_filler_cycles)
         _put(out, "clean_workload", self.clean_workload)
         return out
 
@@ -216,6 +222,8 @@ class LatencySection:
             "device_clean_dwt_rate_cyc",
             "device_clean_dwt_rate_us",
             "device_clean_attach_wait_us",
+            "device_clean_filler_cycles",
+            "device_profiled_filler_cycles",
         }
         return cls(
             capture_duration_s=data.get("capture_duration_s"),
@@ -238,6 +246,8 @@ class LatencySection:
             device_clean_dwt_rate_cyc=data.get("device_clean_dwt_rate_cyc"),
             device_clean_dwt_rate_us=data.get("device_clean_dwt_rate_us"),
             device_clean_attach_wait_us=data.get("device_clean_attach_wait_us"),
+            device_clean_filler_cycles=data.get("device_clean_filler_cycles"),
+            device_profiled_filler_cycles=data.get("device_profiled_filler_cycles"),
             extras={k: v for k, v in data.items() if k not in known},
         )
 

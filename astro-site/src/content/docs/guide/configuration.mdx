@@ -312,6 +312,57 @@ configuration snapshots to preserve older intent identities; off remains
 explicit and changes the run intent. Keep the model, module options, clocks
 and placements fixed when comparing on/off captures.
 
+#### Emulating a smaller data cache
+
+`profiling.dcache_emulate_kb` measures a heliaAOT model as if the data cache
+were smaller, for example a 16 KiB or 32 KiB part measured on the Apollo510's
+64 KiB cache:
+
+```yaml
+profiling:
+  dcache_emulate_kb: 32
+```
+
+Before each operator, outside its counter bracket, the firmware reads a filler
+buffer in shared SRAM, one word per cache line. The filler takes every way of
+the cache except the size you asked for, so each operator starts with that
+much cache. The size must leave out whole ways: 16, 32 or 48 KiB on the
+Apollo510 (4 ways of 16 KiB), 8, 16 or 24 KiB on the Apollo330P (4 ways of
+8 KiB). The firmware reads the cache geometry from `CCSIDR` and stops with
+`HPX_ERROR=dcache_emulation` when the cache is not the catalog's size or the
+size splits a way.
+
+- **Timing.** The filler runs in every inference, clean window and warm-ups
+  included. The clean window and the profiled runs time each inference with
+  the cycle counter and subtract that inference's filler cycles. The cycles
+  subtracted are reported as `latency.device_clean_filler_cycles` and
+  `latency.device_profiled_filler_cycles`. On Apollo5 the clean window is
+  timed by the cycle counter with the debug domain left on, instead of by
+  STIMER. The operator callback stays installed through the clean window,
+  so its dispatch, which an ordinary clean window drops, stays in the
+  timing. The filler's cycles include writing back any dirty model lines it
+  evicts, so taking them out makes the timing slightly optimistic when the
+  model writes cached memory.
+- **Conditions.** The run records `conditions.weights_cache:
+  emulated:<bytes>`. `cache_regime` applies as with the cache on, so
+  `profiling.stream_evidence` gives the cold regime.
+- **Limit.** The filler acts between operators. Inside one operator the model
+  still has the whole cache, so an operator whose cached tensors exceed the
+  emulated size misses less than it would on the smaller cache, by a large
+  factor in the bench comparison of
+  [#743](https://github.com/AmbiqAI/helia-profiler/issues/743). Every heliaAOT row of
+  `profile_results.csv` carries `cached_bytes`, the bytes of the operator's
+  tensors in SRAM, MRAM or PSRAM (TCM bypasses the cache), and an emulated
+  run adds `exceeds_emulated_cache`: treat a `True` row as a lower bound. An
+  empty `cached_bytes` means the compiler did not record every tensor's id,
+  size and memory; that row is not flagged either way. The filler assumes
+  the cache replaces lines close to least recently used; the same comparison
+  against a real 32 KiB cache is the evidence for that.
+- **Scope.** heliaAOT CPU modules with per-layer callbacks on built-in boards
+  with a catalog cache size. Refused with power capture, the `busy_loop`
+  probe, `profiling.dcache: "off"`, `sweep_evidence`, transfer diagnostics,
+  transfer costs, model-only schedules and fixed fixtures.
+
 #### Target overrides
 
 - `target.platform_overlay` loads one explicit catalog YAML file, resolved from

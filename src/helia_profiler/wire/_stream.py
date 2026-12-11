@@ -16,6 +16,8 @@ from ._model import (
     GATE_ATTACH_WAIT,
     GATE_BUSY_LOOP_PROBE,
     GATE_CLEAN_WINDOW_TRACE,
+    GATE_CLOCK_PROBE,
+    GATE_DCACHE_EMULATED,
     GATE_DCACHE_METADATA,
     GATE_HAS_ETHOS_U,
     GATE_LAYER_CALLBACKS,
@@ -28,7 +30,6 @@ from ._model import (
     GATE_PSRAM_METADATA,
     GATE_PSRAM_WEIGHTS_UPLOAD,
     GATE_RTT_FLUSH,
-    GATE_STIMER_WINDOW,
     GATE_TRANSFER_DIAGNOSTIC,
     GATE_TRANSPORT_HAS_READY_PREAMBLE,
     GATE_WEIGHTS_IN_PSRAM,
@@ -184,9 +185,10 @@ START_HEADER_SPECS: tuple[WireSpec, ...] = (
         WireCriticality.PROTOCOL,
         key=WireKey.DCACHE,
         condition=GATE_DCACHE_METADATA,
-        value_shape="on | off",
-        note="An off request requires a matching report. Sweep firmware also reports off "
-        "on targets without a CPU data cache. Older on/default streams may omit the field.",
+        value_shape="on | off | emulated:<bytes>",
+        note="An off or emulated request requires a matching report. Sweep firmware also "
+        "reports off on targets without a CPU data cache. Older on/default streams may omit "
+        "the field.",
     ),
     _spec(
         WireKey.VERSION.wire,
@@ -304,13 +306,15 @@ START_HEADER_SPECS: tuple[WireSpec, ...] = (
         WireConsumer.FIRMWARE_META,
         WireCriticality.METRIC,
         key=WireKey.MEASURED_CLOCK_HZ,
-        condition=GATE_STIMER_WINDOW,
+        condition=GATE_CLOCK_PROBE,
         runtime_gate="if (hpx_stimer_init() != 0U)",
         value_shape="Hz",
         note="STIMER runs from its own 32.768 kHz crystal, so this catches "
         "a perf mode that did not take. Checked against the platform "
         "registry (>5% divergence warns). Absent when the crystal fails to "
-        "settle; the clean window then reports HPX_ERROR=stimer_dead.",
+        "settle; a STIMER-timed clean window then reports HPX_ERROR=stimer_dead, "
+        "while the cycle-counter window of profiling.dcache_emulate_kb reports "
+        "nothing more.",
     ),
     _spec(
         WireKey.BURST_AVAIL.wire,
@@ -708,6 +712,18 @@ CLEAN_WINDOW_SPECS: tuple[WireSpec, ...] = (
         "so the criticality stays metric.",
     ),
     _spec(
+        WireKey.CLEAN_FILLER_CYCLES.wire,
+        WireKind.KEY_VALUE,
+        "Data-cache filler cycles taken out of the clean window's cycle total.",
+        WireConsumer.FIRMWARE_META,
+        WireCriticality.METRIC,
+        key=WireKey.CLEAN_FILLER_CYCLES,
+        engines=AOT_ENGINES,
+        condition=GATE_DCACHE_EMULATED,
+        runtime_gate="clean_count > 0",
+        value_shape="int (DWT cycles over the whole window)",
+    ),
+    _spec(
         WireKey.CLEAN_STALLED_ITERS.wire,
         WireKind.KEY_VALUE,
         "Clean iterations whose cycle counter did not advance at all.",
@@ -833,6 +849,18 @@ CLEAN_WINDOW_SPECS: tuple[WireSpec, ...] = (
         runtime_gate="profiled_infer_count > 0 && SystemCoreClock > 0",
         value_shape="microseconds",
         note="Fallback latency source when the clean window produced none.",
+    ),
+    _spec(
+        WireKey.PROFILED_FILLER_CYCLES.wire,
+        WireKind.KEY_VALUE,
+        "Data-cache filler cycles taken out of the profiled runs' total.",
+        WireConsumer.FIRMWARE_META,
+        WireCriticality.METRIC,
+        key=WireKey.PROFILED_FILLER_CYCLES,
+        engines=AOT_ENGINES,
+        condition=GATE_DCACHE_EMULATED,
+        runtime_gate="profiled_infer_count > 0 && SystemCoreClock > 0",
+        value_shape="int (DWT cycles over every profiled run)",
     ),
     _spec(
         WireKey.PMU_INIT_STATUS.wire,

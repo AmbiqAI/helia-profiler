@@ -19,7 +19,16 @@
         }
     }
 {% endif %}
-{% if has_dcache | default(false) and not power_only | default(false) %}
+{% if dcache_emulate_bytes | default(0) > 0 %}
+    {
+        const uint32_t ccsidr = hpx_dcache_emulation_check();
+        if (ccsidr != 0U) {
+            hpx_printf("HPX_ERROR=dcache_emulation ccsidr=0x%08lx\n", (unsigned long)ccsidr);
+            return 1;
+        }
+    }
+    hpx_printf("HPX_DCACHE=emulated:{{ dcache_emulate_bytes }}\n");
+{% elif has_dcache | default(false) and not power_only | default(false) %}
     hpx_printf("HPX_DCACHE={{ dcache | default('on') }}\n");
 {% elif sweep_evidence | default(false) and has_dcache is defined and not has_dcache and not power_only | default(false) %}
     hpx_printf("HPX_DCACHE=off\n");

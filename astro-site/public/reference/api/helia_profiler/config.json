@@ -456,6 +456,25 @@
                 "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L170"
               },
               "summary": ""
+            },
+            {
+              "description": "",
+              "examples": [],
+              "id": "helia_profiler.ProfilingConfig.dcache_emulate_kb",
+              "kind": "attribute",
+              "language": "python",
+              "members": [],
+              "name": "dcache_emulate_kb",
+              "params": [],
+              "raises": [],
+              "returns": [],
+              "signature": "dcache_emulate_kb: int | None = field(default=None, metadata={'omit_default': True})",
+              "source": {
+                "line": 174,
+                "path": "src/helia_profiler/config/profiling.py",
+                "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/profiling.py#L174"
+              },
+              "summary": ""
             }
           ],
           "name": "ProfilingConfig",
@@ -1867,9 +1886,9 @@
               "returns": [],
               "signature": "effective_window_target_ms: int",
               "source": {
-                "line": 674,
+                "line": 683,
                 "path": "src/helia_profiler/config/__init__.py",
-                "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/__init__.py#L674"
+                "url": "https://github.com/AmbiqAI/helia-profiler/blob/__DOCS_SOURCE_REF__/src/helia_profiler/config/__init__.py#L683"
               },
               "summary": "The clean-window target the firmware is actually built with."
             }

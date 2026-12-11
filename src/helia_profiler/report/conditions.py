@@ -44,7 +44,7 @@ def run_conditions(ctx: PipelineContext) -> Conditions:
         cpu_hz=cpu_hz,
         weights_memory=weights_memory,
         weights_cache=weights_cache,
-        cache_regime=_cache_regime(ctx) if weights_cache == "on" else None,
+        cache_regime=_cache_regime(ctx) if weights_cache != "off" else None,
         external_memory_clock=_external_memory_clock_mhz(ctx),
     )
 
