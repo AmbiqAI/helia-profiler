@@ -19,7 +19,7 @@ from helia_profiler.lifecycle import InstanceBoundary
 from helia_profiler.modelcost import LayerAttribution, LayerAttributor, manifest_cached_bytes
 from helia_profiler.pipeline import PipelineContext
 from helia_profiler.placement import ArenaRole, Placement
-from helia_profiler.profile_identity import _timing_clock
+from helia_profiler.profile_identity import _observation_hash, _timing_clock
 from helia_profiler.report.conditions import run_conditions
 from helia_profiler.report.csv_writer import _layer_to_flat_dict, _write_csv
 from helia_profiler.report.summary import _DEVICE_TIMING_FIELDS
@@ -47,7 +47,9 @@ _EMULATED = {
 }
 
 
-def _config(tmp_path, profiling, *, engine="helia-aot", board="apollo510_evb", power=False):
+def _config(
+    tmp_path, profiling, *, engine="helia-aot", board="apollo510_evb", power=False, fmt="csv"
+):
     model = tmp_path / "model.tflite"
     model.write_bytes((Path(__file__).parent / "fixtures/kws_ref_model.tflite").read_bytes())
     return load_config(
@@ -58,6 +60,7 @@ def _config(tmp_path, profiling, *, engine="helia-aot", board="apollo510_evb", p
             "target": {"board": board},
             "profiling": profiling,
             "power": {"enabled": power},
+            "output": {"format": fmt},
         },
     )
 
@@ -90,6 +93,9 @@ def test_power_capture_and_other_engines_are_refused(tmp_path):
         _config(tmp_path, {"dcache_emulate_kb": 32, "clean_window_probe": "busy_loop"})
     with pytest.raises(ConfigError, match="helia-aot only"):
         _config(tmp_path, {"dcache_emulate_kb": 32}, engine="litert")
+    with pytest.raises(ConfigError, match="output.format csv"):
+        _config(tmp_path, {"dcache_emulate_kb": 32}, fmt="json")
+    _config(tmp_path, {}, fmt="json")
 
 
 @pytest.mark.parametrize(
@@ -116,7 +122,7 @@ def test_the_size_must_be_below_the_targets_recorded_cache(tmp_path, board, size
             ResolvePlatformStage().run(ctx)
 
 
-def _aot_ctx(tmp_path, *, per_layer=True, emulate_kb=32, manifest=None):
+def _aot_ctx(tmp_path, *, per_layer=True, emulate_kb=32, manifest=None, transfer_target=None):
     ctx = make_pmu_ctx(
         tmp_path,
         board="apollo510_evb",
@@ -136,6 +142,7 @@ def _aot_ctx(tmp_path, *, per_layer=True, emulate_kb=32, manifest=None):
         helia_aot_version="0.33.0",
         per_layer_profiling=per_layer,
         aot_op_manifest=manifest,
+        aot_transfer_cmake_target=transfer_target,
     )
     return ctx
 
@@ -154,6 +161,15 @@ def test_render_context_times_the_window_by_dwt_with_debug_on(tmp_path):
 def test_render_context_refuses_a_module_without_per_layer_callbacks(tmp_path):
     with pytest.raises(FirmwareError, match="dcache_emulate_kb"):
         FirmwareRenderContext.from_pipeline_context(_aot_ctx(tmp_path, per_layer=False))
+
+
+def test_render_context_refuses_a_module_with_dma_transfer_units(tmp_path):
+    plain = _aot_ctx(tmp_path, emulate_kb=None, transfer_target="nsx::fake_nsx_transfer")
+    FirmwareRenderContext.from_pipeline_context(plain)
+    with pytest.raises(FirmwareError, match="dma transfer units"):
+        FirmwareRenderContext.from_pipeline_context(
+            _aot_ctx(tmp_path, transfer_target="nsx::fake_nsx_transfer")
+        )
 
 
 def test_filler_runs_outside_the_operator_bracket_and_every_timing_subtracts_it():
@@ -451,3 +467,19 @@ def test_the_cached_memories_follow_the_heliaaot_memory_mapping():
     uncached = layer_attribution._UNCACHED_MEMORIES
     assert cached | uncached == set(_AOT_MEMORY_TO_PLACEMENT)
     assert uncached == {m for m, p in _AOT_MEMORY_TO_PLACEMENT.items() if p is Placement.TCM}
+
+
+def test_ordinary_observations_keep_their_hash_and_filler_cycles_enter_it():
+    plain = FirmwareMeta(clean_infer_total_cycles=1000, dcache="on")
+    # The hashes these results had before the filler fields existed.
+    assert _observation_hash(PmuResult(meta=FirmwareMeta())) == (
+        "hpx.observation/1:sha256:7d214a342c71373cc431ff98db0575862b53e40c537dece5573546fb6528791a"
+    )
+    assert _observation_hash(PmuResult(meta=plain)) == (
+        "hpx.observation/1:sha256:76e40ee705eb492e697333da40c438a6cc146439639422476e3da78c0d40ce0c"
+    )
+    hashes = {
+        _observation_hash(PmuResult(meta=replace(plain, **fields)))
+        for fields in ({}, {"clean_filler_cycles": 5}, {"profiled_filler_cycles": 5})
+    }
+    assert len(hashes) == 3

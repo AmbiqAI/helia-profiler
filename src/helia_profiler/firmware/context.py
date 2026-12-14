@@ -361,6 +361,18 @@ class FirmwareRenderContext:
                 hint="Use a CPU module with module.schedule: table on a built-in Apollo5 "
                 "board, or leave profiling.dcache_emulate_kb unset.",
             )
+        if (
+            emulate_kb is not None
+            and isinstance(artifacts, HeliaAotArtifacts)
+            and artifacts.aot_transfer_cmake_target is not None
+        ):
+            # DMA pieces in flight keep moving while the filler runs, and the
+            # subtraction would take that overlapped time out of the latency.
+            raise FirmwareError(
+                "profiling.dcache_emulate_kb cannot time a module with dma transfer "
+                "units: the filler cycles it subtracts can overlap their transfers.",
+                hint="Convert with cpu transfer units, or leave profiling.dcache_emulate_kb unset.",
+            )
         if not artifacts.per_layer_profiling and config.profiling.stream_evidence:
             raise FirmwareError(
                 "profiling.stream_evidence requires per-layer callbacks.",

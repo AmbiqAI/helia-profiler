@@ -361,7 +361,9 @@ size splits a way.
 - **Scope.** heliaAOT CPU modules with per-layer callbacks on built-in boards
   with a catalog cache size. Refused with power capture, the `busy_loop`
   probe, `profiling.dcache: "off"`, `sweep_evidence`, transfer diagnostics,
-  transfer costs, model-only schedules and fixed fixtures.
+  transfer costs, `output.format: json`, model-only schedules, modules with
+  dma transfer units (their transfers can overlap the filler) and fixed
+  fixtures.
 
 #### Target overrides
 

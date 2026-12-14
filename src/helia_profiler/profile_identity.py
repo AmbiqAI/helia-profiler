@@ -77,11 +77,13 @@ def _observation_hash(pmu: PmuResult) -> str:
     # observation identity retains its PMU/device-timing basis.
     facts.pop("transfer_evidence")
     facts.pop("transfer_diagnostics")
-    # Diagnostic text is not a measurement. An unreported capability keeps the
-    # existing layer-only observation basis.
+    # Diagnostic text is not a measurement.
     facts.pop("raw_output")
-    if pmu.meta.per_layer_profiling is None:
-        facts["meta"].pop("per_layer_profiling")
+    # Fields a capability adds stay out of the basis when unreported, so
+    # ordinary captures keep the observation hash they had before it.
+    for name in ("per_layer_profiling", "clean_filler_cycles", "profiled_filler_cycles"):
+        if getattr(pmu.meta, name) is None:
+            facts["meta"].pop(name)
     return semantic_hash("observation", facts)
 
 

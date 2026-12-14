@@ -647,6 +647,12 @@ class ProfileConfig:
                 "clean-window probe: the filler's energy cannot be taken out of a power "
                 "window, and its cycles are counted with the debug domain on.",
             )
+        if self.profiling.dcache_emulate_kb is not None and self.output.format != "csv":
+            raise ConfigError(
+                "profiling.dcache_emulate_kb needs output.format csv: only "
+                "profile_results.csv flags the operators larger than the emulated cache.",
+                hint="Set output.format: csv, or leave profiling.dcache_emulate_kb unset.",
+            )
         if self.engine.type is not EngineType.HELIA_AOT:
             for setting, value in (
                 ("input_fill", self.profiling.input_fill is not InputFill.ZERO),
