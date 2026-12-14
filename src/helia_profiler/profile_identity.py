@@ -80,7 +80,8 @@ def _observation_hash(pmu: PmuResult) -> str:
     # Diagnostic text is not a measurement.
     facts.pop("raw_output")
     # Fields a capability adds stay out of the basis when unreported, so
-    # ordinary captures keep the observation hash they had before it.
+    # ordinary captures keep the observation hash they had before the
+    # capability existed.
     for name in ("per_layer_profiling", "clean_filler_cycles", "profiled_filler_cycles"):
         if getattr(pmu.meta, name) is None:
             facts["meta"].pop(name)
