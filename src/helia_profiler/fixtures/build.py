@@ -157,9 +157,10 @@ def _validate(config: ProfileConfig, fixture: FixedFixture | TypedFixture) -> No
         raise ConfigError("Explicit bounded arena capacity required")
     if config.power.enabled or config.target.ensure_board_powered:
         raise ConfigError("Fixture build cannot enable power or instrument operations")
-    if config.profiling.dcache != "on":
+    if config.profiling.dcache != "on" or config.profiling.dcache_emulate_kb is not None:
         raise ConfigError(
-            "Fixed fixture methods do not support profiling.dcache=off.",
+            "Fixed fixture methods support neither profiling.dcache=off nor "
+            "profiling.dcache_emulate_kb.",
             hint="Use ordinary profiler firmware for data-cache-controlled captures.",
         )
     if config.work_dir is None or config.clean:

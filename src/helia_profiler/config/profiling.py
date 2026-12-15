@@ -168,6 +168,10 @@ class ProfilingConfig:
 
     #: Data-cache policy for ordinary profiler firmware; off requires Apollo5.
     dcache: Literal["on", "off"] = field(default="on", metadata={"omit_default": True})
+    #: heliaAOT with per-layer callbacks: before each operator, read filler
+    #: that leaves this many KiB of the data cache to the model. Whole cache
+    #: ways only; each whole-inference timing excludes the filler's cycles.
+    dcache_emulate_kb: int | None = field(default=None, metadata={"omit_default": True})
 
     @field_validator("transfer_diagnostics", mode="before")
     @classmethod
@@ -181,6 +185,13 @@ class ProfilingConfig:
             raise ValueError(
                 "transfer_diagnostic_iterations must be an integer between 1 and 1000."
             )
+        return value
+
+    @field_validator("dcache_emulate_kb", mode="before")
+    @classmethod
+    def _emulated_cache_size(cls, value: Any) -> int | None:
+        if value is not None and (type(value) is not int or value < 1):
+            raise ValueError("dcache_emulate_kb must be a positive integer number of KiB.")
         return value
 
     @field_validator("dcache", mode="before")
@@ -210,6 +221,25 @@ class ProfilingConfig:
             )
         if self.window_target_ms < 1:
             raise ValueError(f"window_target_ms must be >= 1, got {self.window_target_ms}.")
+        if self.dcache_emulate_kb is not None:
+            conflicts = [
+                name
+                for name, active in (
+                    ("profiling.dcache=off", self.dcache == "off"),
+                    ("profiling.sweep_evidence", self.sweep_evidence),
+                    ("profiling.transfer_diagnostics", self.transfer_diagnostics != "off"),
+                    ("profiling.transfer_costs", self.transfer_costs),
+                    ("profiling.per_layer=false", not self.per_layer),
+                )
+                if active
+            ]
+            if conflicts:
+                raise ValueError(
+                    "profiling.dcache_emulate_kb cannot be combined with "
+                    + ", ".join(conflicts)
+                    + ": the filler runs from the per-operator callback and only "
+                    "the ordinary timings subtract it."
+                )
         if self.extreme_mode and self.force_shared_sram:
             raise ValueError(
                 "profiling.extreme_mode and profiling.force_shared_sram are "

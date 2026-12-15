@@ -56,6 +56,7 @@ from ..placement import (
     resolve_fastest_fit_placement,
 )
 from ..platform import MemoryLayout, PmuTier, SocDef, SocFamily
+from ..platform.catalog import dcache_kib
 from ..results import ConsumerKind, MemoryConsumer, MemoryPlan, MemoryRegionUsage
 
 if TYPE_CHECKING:
@@ -610,6 +611,22 @@ def _add_hpx_owned_consumers(plan: MemoryPlan, ctx: PipelineContext) -> MemoryPl
                     name="pmu_layer_records",
                     size=records_bytes,
                     kind=ConsumerKind.OTHER,
+                ),
+            )
+        )
+
+    emulate_kb = ctx.config.profiling.dcache_emulate_kb
+    cache_kb = dcache_kib(ctx.config.platform_registry.selections.get(ctx.config.target.board))
+    if fixture is None and emulate_kb and cache_kb and emulate_kb < cache_kb:
+        # _aot_layer_profiler.j2 declares the filler under NSX_MEM_SRAM_BSS.
+        additions.append(
+            (
+                _nsx_mem_sram_bss_region(soc),
+                MemoryConsumer(
+                    name="dcache_filler",
+                    size=(cache_kb - emulate_kb) * 1024,
+                    kind=ConsumerKind.OTHER,
+                    symbol="g_hpx_dcache_filler",
                 ),
             )
         )

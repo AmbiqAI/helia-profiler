@@ -13,6 +13,7 @@ of the API contract.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -177,11 +178,18 @@ class FirmwareMeta:
     #: the host was already draining RTT; a value at the budget means the wait
     #: timed out and the detectors above are the only cover for that run.
     clean_attach_wait_us: int | None = None
+    #: Under ``profiling.dcache_emulate_kb``, the filler cycles the clean
+    #: window (``HPX_CLEAN_FILLER_CYCLES``) and the profiled runs
+    #: (``HPX_PROFILED_FILLER_CYCLES``) took out of their totals; ``None``
+    #: otherwise.
+    clean_filler_cycles: int | None = None
+    profiled_filler_cycles: int | None = None
     psram: PsramInfo | None = None
     presets: tuple[str, ...] = ()
     #: Core clock (Hz) measured on-device against STIMER.
     measured_clock_hz: int | None = None
-    #: Data-cache policy reported by the firmware; absent in older streams.
+    #: Data-cache policy reported by the firmware (``on``, ``off`` or
+    #: ``emulated:<bytes>``); absent in older streams.
     dcache: str | None = None
     #: False for an explicitly model-only capture; absent in older streams.
     per_layer_profiling: bool | None = None
@@ -202,6 +210,10 @@ class FirmwareMeta:
         return value
 
 
+#: The data-cache policies a ``cache_regime`` can describe: on, or a smaller emulated cache.
+_CACHED_POLICY = re.compile(r"on|emulated:[1-9][0-9]*")
+
+
 @dataclass(frozen=True)
 class Conditions:
     """The board conditions a run's measurements refer to.
@@ -219,7 +231,9 @@ class Conditions:
         weights_memory: The memory hpx placed the model's constants in, as a
             lowercase heliaAOT memory type (``dtcm``, ``sram``, ``mram``,
             ``psram``); ``None`` when hpx set no placement rule for them.
-        weights_cache: The reported data-cache policy, ``on`` or ``off``.
+        weights_cache: The reported data-cache policy: ``on``, ``off``, or
+            ``emulated:<bytes>`` when a filler left that many bytes of the
+            cache to the model at each operator start.
             For captures without a reported policy, HPX uses the target’s D-cache capability.
         external_memory_clock: The PSRAM interface clock in MHz; ``None``
             when the run used no PSRAM.
@@ -275,8 +289,13 @@ class Conditions:
         if not isinstance(weights_cache, str) or not isinstance(application_load, str):
             raise ValueError("conditions.weights_cache and application_load must be strings")
         regime = data.get("cache_regime")
-        if "cache_regime" in data and (regime not in ("cold", "warm") or weights_cache != "on"):
-            raise ValueError("conditions.cache_regime requires cold or warm and weights_cache on")
+        if "cache_regime" in data and (
+            regime not in ("cold", "warm") or not _CACHED_POLICY.fullmatch(weights_cache)
+        ):
+            raise ValueError(
+                "conditions.cache_regime requires cold or warm and weights_cache on or "
+                "emulated:<bytes>"
+            )
         return cls(
             cache_regime=regime,
             target=target,

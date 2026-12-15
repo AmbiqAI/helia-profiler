@@ -37,7 +37,11 @@ static inline void NVIC_EnableIRQ(IRQn_Type irq) { (void)irq; }
 static inline void NVIC_DisableIRQ(IRQn_Type irq) { (void)irq; }
 
 // --- Core intrinsics -----------------------------------------------------
-typedef struct { volatile uint32_t VTOR; } HpxStubScbType;
+typedef struct {
+    volatile uint32_t VTOR;
+    volatile uint32_t CSSELR;
+    volatile uint32_t CCSIDR;
+} HpxStubScbType;
 #define SCB ((HpxStubScbType *)0x3000)
 static inline uint32_t __get_PRIMASK(void) { return 0U; }
 static inline void __disable_irq(void) {}

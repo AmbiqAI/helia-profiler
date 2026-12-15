@@ -192,6 +192,20 @@ _MATRIX: tuple[_HwCase, ...] = (
         aot_overrides=(("dcache", "off"),),
     ),
     _HwCase(
+        "510-aot-dcache-emulated",
+        "apollo510_evb-arm-none-eabi-gcc-helia-aot",
+        "apollo510_evb",
+        "apollo510",
+        "helia-aot",
+        "hpx_profiler",
+        aot_overrides=(
+            ("dcache_emulate_bytes", 32768),
+            ("dcache_bytes", 65536),
+            ("clean_window_timer", "dwt"),
+            ("gate_debug_domain_in_window", False),
+        ),
+    ),
+    _HwCase(
         "510-aot-transfer",
         "apollo510_evb-arm-none-eabi-gcc-helia-aot",
         "apollo510_evb",
@@ -332,6 +346,20 @@ _MATRIX: tuple[_HwCase, ...] = (
         "helia-aot",
         "hpx_profiler",
         aot_overrides=(("dcache", "off"),),
+    ),
+    _HwCase(
+        "330-aot-dcache-emulated",
+        "apollo330mP_evb-arm-none-eabi-gcc-helia-aot",
+        "apollo330mP_evb",
+        "apollo330P",
+        "helia-aot",
+        "hpx_profiler",
+        aot_overrides=(
+            ("dcache_emulate_bytes", 16384),
+            ("dcache_bytes", 32768),
+            ("clean_window_timer", "dwt"),
+            ("gate_debug_domain_in_window", False),
+        ),
     ),
 ) + tuple(
     _HwCase(
@@ -871,6 +899,7 @@ def test_matrix_covers_every_engine_family():
         "510-aot-profile-arenas",
         "510-aot-profile-lcg",
         "510-aot-dcache-off",
+        "510-aot-dcache-emulated",
         "510-aot-transfer",
         "510-aot-transfer-probe",
         "510-aot-transfer-timing",
@@ -885,6 +914,7 @@ def test_matrix_covers_every_engine_family():
         "330-litert-power",
         "330-aot-profile",
         "330-aot-dcache-off",
+        "330-aot-dcache-emulated",
         "510-litert-fixture-tcn",
         "510-helia-aot-fixture-tcn",
         "510-litert-fixture-kws",

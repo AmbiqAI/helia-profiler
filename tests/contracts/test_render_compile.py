@@ -525,6 +525,25 @@ def _build_cases() -> list[_CompileCase]:
             )
         )
 
+    # profiling.dcache_emulate_kb, with the window timing it resolves to.
+    cases.append(
+        _CompileCase(
+            case_id="apollo510|rtt|helia-aot|dcache-emulated",
+            text=_render(
+                "apollo510",
+                "rtt",
+                "helia-aot",
+                overrides={
+                    "dcache_emulate_bytes": 32768,
+                    "dcache_bytes": 65536,
+                    "clean_window_timer": "dwt",
+                    "gate_debug_domain_in_window": False,
+                },
+            ),
+            vars=_common_kwargs("apollo510", "rtt"),
+        )
+    )
+
     # hpx_pmu_profiler.cc: the second TU of every TFLM/heliaRT app
     # (CMakeLists.txt.j2 compiles it into both binaries), rendered per SoC
     # exactly as firmware/__init__.py renders it.

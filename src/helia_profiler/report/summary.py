@@ -69,6 +69,8 @@ _DEVICE_TIMING_FIELDS = (
     "clean_dwt_rate_cyc",
     "clean_dwt_rate_us",
     "clean_attach_wait_us",
+    "clean_filler_cycles",
+    "profiled_filler_cycles",
 )
 
 

@@ -10,6 +10,7 @@ from .model_analysis import LayerOps, ModelAnalysis
 __all__ = [
     "LayerAttribution",
     "LayerAttributor",
+    "manifest_cached_bytes",
     "manifest_kernel_calls",
     "manifest_source_map",
     "source_index_from_op",
@@ -49,6 +50,9 @@ class LayerAttribution:
     #: role: ``()`` for an operator that calls none, ``None`` when unrecorded or
     #: when the run has no compiler record. Not analysis: a compiler fact.
     kernel_calls: tuple[tuple[str, str], ...] | None = None
+    #: Bytes of the operator's tensors in cached memory (SRAM, MRAM, PSRAM),
+    #: from the compiler's operator manifest; ``None`` when not recorded.
+    cached_bytes: int | None = None
 
 
 def manifest_source_map(manifest: Sequence[Any]) -> dict[int, int]:
@@ -98,6 +102,55 @@ def manifest_kernel_calls(manifest: Sequence[Any]) -> dict[int, tuple[tuple[str,
     return calls
 
 
+#: heliaAOT memory types the Cortex-M55 data cache serves, and the TCMs that
+#: bypass it; any other name leaves the operator unsized.
+_CACHED_MEMORIES = frozenset({"sram", "dram", "mram", "psram"})
+_UNCACHED_MEMORIES = frozenset({"dtcm", "itcm"})
+
+
+def manifest_cached_bytes(manifest: Sequence[Any]) -> dict[int, int]:
+    """Execution position -> bytes of the operator's tensors in cached memory.
+
+    Sums ``nbytes`` over the entry's inputs, outputs and local tensors placed
+    in cached memory, each tensor id once; TCM placements bypass the data
+    cache. The first entry naming a position decides it. An entry with a
+    tensor whose id, size or a known memory is not recorded is left out
+    rather than guessed.
+    """
+    sizes: dict[int, int] = {}
+    seen_positions: set[int] = set()
+    for entry in manifest:
+        if not isinstance(entry, Mapping):
+            continue
+        idx = entry.get("idx")
+        if isinstance(idx, bool) or not isinstance(idx, int) or idx in seen_positions:
+            continue
+        seen_positions.add(idx)
+        tensors = [
+            tensor
+            for role in ("inputs", "outputs", "local_tensors")
+            for tensor in entry.get(role) or ()
+        ]
+        if not all(_placed_size(tensor) for tensor in tensors):
+            continue
+        cached = {t["id"]: t["nbytes"] for t in tensors if t["memory"] in _CACHED_MEMORIES}
+        sizes[idx] = sum(cached.values())
+    return sizes
+
+
+def _placed_size(tensor: Any) -> bool:
+    """Whether a manifest tensor records an id, a byte size and a known memory."""
+    if not isinstance(tensor, Mapping) or tensor.get("id") is None:
+        return False
+    nbytes = tensor.get("nbytes")
+    return (
+        isinstance(nbytes, int)
+        and not isinstance(nbytes, bool)
+        and nbytes >= 0
+        and tensor.get("memory") in _CACHED_MEMORIES | _UNCACHED_MEMORIES
+    )
+
+
 def _analysis_by_source(analysis: ModelAnalysis) -> dict[int, LayerOps]:
     """Analysis layers keyed by original tflite index.
 
@@ -131,6 +184,9 @@ class LayerAttributor:
         )
         self._kernel_calls = (
             manifest_kernel_calls(aot_op_manifest) if aot_op_manifest is not None else {}
+        )
+        self._cached_bytes = (
+            manifest_cached_bytes(aot_op_manifest) if aot_op_manifest is not None else {}
         )
 
     def attribute(
@@ -170,4 +226,5 @@ class LayerAttributor:
             macs=found.macs if found is not None else None,
             ops=found.ops if found is not None else None,
             kernel_calls=self._kernel_calls.get(position) if position is not None else None,
+            cached_bytes=self._cached_bytes.get(position) if position is not None else None,
         )

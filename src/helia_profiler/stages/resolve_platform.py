@@ -10,6 +10,7 @@ from ..config.platform import config_platform
 from ..errors import ConfigError, PlatformError
 from ..pipeline import PipelineContext
 from ..platform import PmuTier, get_board, get_soc_for_board, link_family_for_toolchain
+from ..platform.catalog import dcache_kib
 from ..results import ModelInfo, PlatformInfo
 from ..results.serde import sha256_file_with_size
 
@@ -44,6 +45,15 @@ class ResolvePlatformStage:
             raise ConfigError(
                 f"profiling.dcache=off is unsupported on {soc.name}.",
                 hint="Data-cache control requires an Apollo5 target with a data cache.",
+            )
+
+        emulate_kb = ctx.config.profiling.dcache_emulate_kb
+        cache_kb = dcache_kib(ctx.config.platform_registry.selections.get(board_name))
+        if emulate_kb is not None and (cache_kb is None or emulate_kb >= cache_kb):
+            raise ConfigError(
+                f"profiling.dcache_emulate_kb={emulate_kb} needs a smaller size than "
+                f"{soc.name}'s recorded data cache ({cache_kb or 'none'} KiB).",
+                hint="Emulate a cache smaller than the target's, in whole cache ways.",
             )
 
         selection = ctx.config.target.clock

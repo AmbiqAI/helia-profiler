@@ -18,7 +18,7 @@
       "const": "hpx.run-summary"
     },
     "schema_version": {
-      "const": 24
+      "const": 25
     },
     "engine": {
       "type": "string",
@@ -60,7 +60,7 @@
         "application_load"
       ],
       "if": {"required": ["cache_regime"]},
-      "then": {"properties": {"weights_cache": {"const": "on"}}},
+      "then": {"properties": {"weights_cache": {"pattern": "^(on|emulated:[1-9][0-9]*)$"}}},
       "properties": {
         "target": {
           "type": "string",
