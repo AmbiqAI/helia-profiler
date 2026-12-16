@@ -560,6 +560,11 @@ BOARDS: dict[str, BoardSpec] = {
         "Apollo510 EVB",
         description="Ambiq Apollo510 evaluation board (Cortex-M55)",
     ),
+    "apollo510b_evb": _board_spec(
+        "apollo510b_evb",
+        "Apollo510B EVB",
+        description="Ambiq Apollo510B evaluation board (Cortex-M55, Bluetooth)",
+    ),
     "apollo330mP_evb": _board_spec(
         "apollo330mP_evb",
         "Apollo330mP EVB",
