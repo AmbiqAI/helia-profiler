@@ -41,6 +41,11 @@ class TestRegistry:
         assert BOARDS["apollo510_evb"].jlink_device == "AP510NFA-CBR"
         assert BOARDS["apollo510_evb"].has_psram is True
 
+    def test_apollo510b_registered(self):
+        assert "apollo510b_evb" in BOARDS
+        assert BOARDS["apollo510b_evb"].jlink_device == "AP510BFA-CBR"
+        assert BOARDS["apollo510b_evb"].has_psram is True
+
     def test_apollo330_registered(self):
         assert "apollo330mP_evb" in BOARDS
         assert BOARDS["apollo330mP_evb"].jlink_device == "Apollo330P_510L"
@@ -300,41 +305,41 @@ class TestCaseValidity:
 class TestBuildMatrix:
     def test_full_matrix_default(self):
         cases = build_matrix()
-        # Four models: 272 combinations per ordinary engine, plus 64
-        # ExecuTorch combinations on each of the three Cortex-M55 boards.
-        assert len(cases) == 4032
+        # Four models: 332 combinations per ordinary engine, plus 64
+        # ExecuTorch combinations per model on each of the four Cortex-M55 boards.
+        assert len(cases) == 5008
 
     def test_power_on_keeps_executorch_unpowered(self):
         # ExecuTorch remains unpowered until its dedicated firmware implements
-        # the GPIO READY/GO/gate protocol, so power="on" flips only the 3264
+        # the GPIO READY/GO/gate protocol, so power="on" flips only the 3984
         # non-ExecuTorch cases and leaves the case count unchanged.
         cases = build_matrix(power="on")
-        assert len(cases) == 4032
-        assert sum(1 for case in cases if case.power) == 3264
+        assert len(cases) == 5008
+        assert sum(1 for case in cases if case.power) == 3984
 
     def test_power_both_adds_powered_variants(self):
         # "both" adds a powered variant for each powerable case:
-        # 4032 unpowered + 3264 powered.
+        # 5008 unpowered + 3984 powered.
         cases = build_matrix(power="both")
-        assert len(cases) == 7296
-        assert sum(1 for case in cases if case.power) == 3264
+        assert len(cases) == 8992
+        assert sum(1 for case in cases if case.power) == 3984
 
     def test_repeat_multiplies_matrix(self):
-        assert len(build_matrix(power="off", repeat=3)) == 12096
+        assert len(build_matrix(power="off", repeat=3)) == 15024
 
     def test_model_filter(self):
         cases = build_matrix(models=["kws"], power="off")
-        assert len(cases) == 1008
+        assert len(cases) == 1252
         assert {c.model.id for c in cases} == {"kws"}
 
     def test_engine_filter(self):
         cases = build_matrix(engines=["helia-aot"], power="off")
-        assert len(cases) == 1088
+        assert len(cases) == 1328
         assert all(c.engine is EngineType.HELIA_AOT for c in cases)
 
     def test_litert_engine_filter(self):
         cases = build_matrix(engines=["litert"], power="off")
-        assert len(cases) == 1088
+        assert len(cases) == 1328
         assert all(c.engine is EngineType.LITERT for c in cases)
 
     @pytest.mark.parametrize(
@@ -344,6 +349,7 @@ class TestBuildMatrix:
             ("apollo4p_blue_kxr_evb", 3 * 4 * 4, 0),
             ("apollo4l_blue_evb", 2 * 4 * 4, 0),
             ("apollo510_evb", 3 * 4 * 5, 2 * 2 * 4 * 4),
+            ("apollo510b_evb", 3 * 4 * 5, 2 * 2 * 4 * 4),
             ("apollo330mP_evb", 3 * 4 * 4, 2 * 2 * 4 * 4),
             ("apollo510dL_evb", 3 * 4 * 4, 2 * 2 * 4 * 4),
         ],
