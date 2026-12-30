@@ -56,6 +56,13 @@ release pull requests from Conventional Commits.
   capture taken while it was still settling says so.
 
 
+## [0.6.8](https://github.com/AmbiqAI/helia-profiler/compare/v0.6.7...v0.6.8) (2026-12-30)
+
+
+### Features
+
+* **validation:** add apollo510b_evb to the validation boards ([#750](https://github.com/AmbiqAI/helia-profiler/issues/750)) ([9000464](https://github.com/AmbiqAI/helia-profiler/commit/90004642d4acc229ef55d6529c343a8b31df4a85))
+
 ## [0.6.7](https://github.com/AmbiqAI/helia-profiler/compare/v0.6.6...v0.6.7) (2026-12-15)
 
 
